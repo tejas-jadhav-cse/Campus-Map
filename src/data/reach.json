@@ -1,0 +1,7 @@
+[
+  {"id":"cbs","icon":"bus","name":["Nashik CBS","नाशिक CBS","ನಾಶಿಕ್ CBS"],"km":13,"min":null,"query":"Nashik CBS, Old CBS, Nashik","bus":["210","210I"],"fare":35,"gate":"foundation-gate"},
+  {"id":"nimani","icon":"bus","name":["Nimani CBS","निमाणी CBS","ನಿಮಾಣಿ CBS"],"km":null,"min":null,"query":"Nimani Bus Stand, Panchavati, Nashik","bus":["210","210I"],"fare":40,"gate":"foundation-gate"},
+  {"id":"railway","icon":"train","name":["Nashik Road Station","नाशिक रोड स्टेशन","ನಾಶಿಕ್ ರೋಡ್ ನಿಲ್ದಾಣ"],"km":21.8,"min":41,"query":"Nashik Road Railway Station","bus":["210","210I","210J"],"fare":50,"gate":"foundation-gate"},
+  {"id":"airport","icon":"plane","name":["Ozar Airport (Nashik)","ओझर विमानतळ (नाशिक)","ಓಝರ್ ವಿಮಾನ ನಿಲ್ದಾಣ (ನಾಶಿಕ್)"],"km":36.7,"min":61,"query":"Nashik International Airport, Ozar","bus":[],"fare":null,"gate":"university-gate"},
+  {"id":"shirdi","icon":"plane","name":["Shirdi Airport","शिर्डी विमानतळ","ಶಿರಡಿ ವಿಮಾನ ನಿಲ್ದಾಣ"],"km":90,"min":null,"query":"Shirdi Airport","bus":[],"fare":null,"gate":"university-gate"}
+]

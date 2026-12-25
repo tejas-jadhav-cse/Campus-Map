@@ -1,0 +1,15 @@
+{
+  "name": "Sandip Campus Map",
+  "shortName": "Campus Map",
+  "university": "Sandip University",
+  "city": "Nashik",
+  "description": "Find every building, venue, hostel and food spot at Sandip University, Nashik.",
+  "event": {
+    "name": "Kalakumbh 2027",
+    "short": "AIU 2027",
+    "full": "AIU's 40th Inter-University South-West Zone Youth Festival (UNIFEST)",
+    "start": "2027-02-03",
+    "end": "2027-02-07",
+    "website": "https://www.sandipuniversity.edu.in/kalakumbha"
+  }
+}

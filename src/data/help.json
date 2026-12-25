@@ -1,0 +1,19 @@
+{
+  "emergency": [
+    {"key": "em_all", "phone": "112"},
+    {"key": "em_ambulance", "phone": "108"},
+    {"key": "em_police", "phone": "100"},
+    {"key": "em_fire", "phone": "101"},
+    {"key": "em_women", "phone": "1091"}
+  ],
+  "festival": [
+    {"key": "c_control", "name": "Dr. Vijay Dhangar", "phone": "9420109009"},
+    {"key": "c_medical", "name": "Mr. Sumit Deore", "phone": "9822416606"},
+    {"key": "c_organiser", "name": "Mr. Darshan Ahire", "phone": "9975400292"},
+    {"key": "c_registration", "name": "Dr. Sandhya Borse", "phone": "8007122655"},
+    {"key": "c_stay", "name": "Mr. Rahul Sonar", "phone": "9545453203"},
+    {"key": "c_food", "name": "Mr. Hiralal Solunke", "phone": "9765857069"},
+    {"key": "c_transport", "name": "Mr. Tushar Patil", "phone": "7769922888"},
+    {"key": "c_discipline", "name": "Dr. Paresh Rege", "phone": "8208608937"}
+  ]
+}
