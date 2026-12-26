@@ -149,6 +149,7 @@ node scripts/place-pictures.mjs   # cut the place pictures again
 | `src/ui/Sheet.tsx` | The phone panel that follows the finger |
 | `src/ui/Intro.tsx` | The opening |
 | `src/ui/Schedule.tsx`, `src/ui/Faq.tsx` | The festival schedule, and the questions and answers |
+| `src/ui/Reach.tsx` | How to reach the campus |
 | `src/lib/geo.ts` | Positions and walking routes |
 | `src/lib/back.ts` | The phone's Back button |
 | `src/sw.js` | Offline use |

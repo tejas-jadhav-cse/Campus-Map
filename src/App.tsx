@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo, startTransition, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Award, Bed, Building2, Bus, CalendarDays, Car, ChevronRight, Download, Drama, DoorOpen, ExternalLink, Flag, Footprints, Library, LifeBuoy, LocateFixed, Map as MapIcon, MapPin, Maximize, Minus, Music, Navigation, Palette, PersonStanding, Phone, Plane, Plus, Search, Store, TrafficCone, TrainFront, Trophy, Utensils, WifiOff, X, Check, BookOpen, Info } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Award, Bed, Building2, Bus, CalendarDays, Car, ChevronRight, Download, Drama, DoorOpen, ExternalLink, Flag, Footprints, Library, LifeBuoy, LocateFixed, Map as MapIcon, MapPin, Maximize, Minus, Music, Navigation, Palette, PersonStanding, Phone, Plus, Search, Store, TrafficCone, Trophy, Utensils, WifiOff, X, Check, BookOpen, Info } from 'lucide-react'
 import app from './data/app.json'
 import eventsRaw from './data/events.json'
 import faqs from './data/faq.json'
 import help from './data/help.json'
-import reach from './data/reach.json'
 import { LANGS, nm, tr, type Key, type Lang } from './lib/i18n'
 import { byId, CAMPUS, grid, metres, places, route, type Cat, type LL, type Place, type Route } from './lib/geo'
 import { install, isIos, usePwa } from './lib/pwa'
@@ -12,6 +11,7 @@ import MapView, { type MapApi } from './ui/MapView'
 import Intro from './ui/Intro'
 import Chips from './ui/Chips'
 import Faq from './ui/Faq'
+import Reach from './ui/Reach'
 import Schedule, { dateText } from './ui/Schedule'
 import Sheet from './ui/Sheet'
 import { useBack } from './lib/back'
@@ -193,7 +193,10 @@ function EventRow({ e, lang, day, onClick }: { e: Ev; lang: Lang; day?: boolean;
 }
 
 const EventsPage = memo(function EventsPage({ lang, show }: { lang: Lang; show: (p: Place) => void }) {
-  const t = tr(lang), now = ist(), left = Math.round((Date.parse(app.event.start) - Date.parse(now.date)) / 864e5), meet = byId('vc-summit')
+  const [now, setNow] = useState(ist)
+  useEffect(() => { // keep "Now" true while the app stays open, and right after the phone wakes up
+    const f = () => setNow(ist()), id = setInterval(f, 30000); document.addEventListener('visibilitychange', f); return () => { clearInterval(id); document.removeEventListener('visibilitychange', f) } }, [])
+  const t = tr(lang), left = Math.round((Date.parse(app.event.start) - Date.parse(now.date)) / 864e5), meet = byId('vc-summit')
   return <>
     <header className="hi"><div><h1>{app.event.name}</h1><p>3–7 {t('feb')} 2027</p></div><span className="count">{left > 0 ? t('days_left', left) : now.date <= app.event.end ? t('today') : t('ended')}</span></header>
     {meet && now.date <= '2027-01-13' && <button className="meet" onClick={() => show(meet)}><span><b>12–13</b><small>{dateText(lang, '2027-01-12', { month: 'short' })}</small></span><span><b>{nm(lang, meet.name)}</b><small>{meet.confirmed === false ? t('soon') : t('tab_map')}</small></span><ChevronRight size={18} /></button>}
@@ -203,16 +206,7 @@ const EventsPage = memo(function EventsPage({ lang, show }: { lang: Lang; show: 
   </>
 })
 
-const ReachPage = memo(function ReachPage({ lang, show }: { lang: Lang; show: (p: Place) => void }) {
-  const t = tr(lang), [id, setId] = useState('cbs'), r = reach.find(x => x.id === id)!, gate = byId(r.gate)!
-  const icon = (k: string) => k === 'plane' ? <Plane size={20} /> : k === 'train' ? <TrainFront size={20} /> : <Bus size={20} />
-  return <><h1>{t('reach_title')}</h1><p className="lead">{t('reach_sub')}</p>
-    <div className="froms">{reach.map(x => <button key={x.id} aria-pressed={x.id === id} onClick={() => setId(x.id)}>{icon(x.icon)}<b>{nm(lang, x.name)}</b>{x.km && <small>{t('km', x.km)}</small>}</button>)}</div>
-    <section className="way"><h2>{nm(lang, r.name)}</h2>{(r.km || r.min) && <p>{r.km ? t('km', r.km) : ''}{r.min ? ` · ${t('drive', r.min)}` : ''}</p>}
-      <ol>{r.bus.length > 0 && <li><Bus size={20} /><span><b>{t('city_bus')}: {r.bus.join(', ')}</b><small>{t('fare', r.fare!)}</small></span></li>}<li><Car size={20} /><span><b>{t('taxi')}</b></span></li><li><MapPin size={20} /><span><b>{t('get_down')}: {nm(lang, gate.name)}</b><button className="link" onClick={() => show(gate)}>{t('tab_map')}</button></span></li></ol>
-      <a className="btn primary full" target="_blank" rel="noreferrer" href={gmaps(`${gate.lat},${gate.lng}`, r.query)}><Navigation size={19} />{t('open_gmaps')}</a>{r.bus.length > 0 && <p className="fine"><Info size={16} />{t('bus_note')}</p>}</section>
-    <section className="way"><h3>{t('address')}</h3><p>Sandip University, Mahiravani, Trimbak Road, Nashik 422 213, Maharashtra</p></section></>
-})
+const ReachPage = memo(Reach)
 
 const HelpPage = memo(function HelpPage({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const t = tr(lang), pwa = usePwa(), [how, setHow] = useState(false)
