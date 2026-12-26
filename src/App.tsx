@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, startTransition, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Award, Bed, Building2, Bus, CalendarDays, Car, ChevronDown, ChevronRight, Clock3, Download, Drama, DoorOpen, ExternalLink, Flag, Footprints, Library, LifeBuoy, LocateFixed, Map as MapIcon, MapPin, Maximize, Minus, Music, Navigation, Palette, PersonStanding, Phone, Plane, Plus, Search, Store, TrafficCone, TrainFront, Trophy, Utensils, WifiOff, X, Check, BookOpen, Info } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, memo, startTransition, type CSSProperties, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Award, Bed, Building2, Bus, CalendarDays, Car, ChevronRight, Download, Drama, DoorOpen, ExternalLink, Flag, Footprints, Library, LifeBuoy, LocateFixed, Map as MapIcon, MapPin, Maximize, Minus, Music, Navigation, Palette, PersonStanding, Phone, Plane, Plus, Search, Store, TrafficCone, TrainFront, Trophy, Utensils, WifiOff, X, Check, BookOpen, Info } from 'lucide-react'
 import app from './data/app.json'
 import eventsRaw from './data/events.json'
 import faqs from './data/faq.json'
@@ -11,6 +11,8 @@ import { install, isIos, usePwa } from './lib/pwa'
 import MapView, { type MapApi } from './ui/MapView'
 import Intro from './ui/Intro'
 import Chips from './ui/Chips'
+import Faq from './ui/Faq'
+import Schedule, { dateText } from './ui/Schedule'
 import Sheet from './ui/Sheet'
 import { useBack } from './lib/back'
 import Credit from './ui/Credit'
@@ -59,7 +61,6 @@ export default function App() {
   const [form, setForm] = useState(shape), [panel, setPanel] = useState(panelW), [ret, setRet] = useState<Tab | null>(null), [nav, setNav] = useState<Tab>('map'), [ready, setReady] = useState(false), [modeTab, setModeTab] = useState(mode), [over, setOver] = useState(0)
   useEffect(() => setNav(tab), [tab]); useEffect(() => setModeTab(mode), [mode])
   useEffect(() => { if (intro) return; const id = setTimeout(() => startTransition(() => setReady(true)), 1500); return () => clearTimeout(id) }, [intro]) // build the other pages quietly, so a tap only has to show them
-  useEffect(() => { if (intro) return; const id = setTimeout(() => places.forEach(p => { if (p.no || p.aiu) { const i = new Image(); i.src = pic(p); i.decode().catch(() => {}) } }), 1200); return () => clearTimeout(id) }, [intro]) // have the venue pictures ready before Events is opened
   const wide = form === 'wide', side = form === 'side'
   const map = useRef<MapApi>(null), watch = useRef<number | null>(null), t = useMemo(() => tr(lang), [lang])
   const n = useCallback((p: { name: string[] }) => nm(lang, p.name), [lang])
@@ -149,7 +150,7 @@ export default function App() {
         {near.length > 0 && <><h3>{t('nearby')}</h3><div className="row">{near.map(({ p, w }) => <button key={p.id} className="pc" onClick={() => { setSel(p.id); map.current?.flyTo(p, { h: p.h }) }}><img src={pic(p)} alt="" loading="lazy" />{w && <em>{t('min_walk', w.min)}</em>}<b>{n(p)}</b></button>)}</div></>}
       </>}</Panel>
 
-    {(ready || tab === 'events') && <Page on={tab === 'events'} kind="ev"><EventsPage lang={lang} show={showP} /></Page>}
+    {(ready || tab === 'events') && <Page on={tab === 'events'}><EventsPage lang={lang} show={showP} /></Page>}
     {(ready || tab === 'reach') && <Page on={tab === 'reach'}><ReachPage lang={lang} show={showP} /></Page>}
     {(ready || tab === 'help') && <Page on={tab === 'help'}><HelpPage lang={lang} setLang={setL} /></Page>}
 
@@ -191,37 +192,13 @@ function EventRow({ e, lang, day, onClick }: { e: Ev; lang: Lang; day?: boolean;
   return <li>{onClick ? <button onClick={onClick}>{body}</button> : <div>{body}</div>}</li>
 }
 
-/** Venue cards held like a hand of cards: swipe, or tap one at the side */
-function Fan({ lang, show }: { lang: Lang; show: (p: Place) => void }) {
-  const t = tr(lang), list = useMemo(() => places.filter(p => p.no || p.aiu).sort((a, b) => (a.no ?? 99) - (b.no ?? 99)), []), [at, set] = useState(0), box = useRef<HTMLDivElement>(null), L = list.length
-  const d = useRef({ x: 0, on: false, moved: false, v: 0, lx: 0, lt: 0, off: 0 })
-  /** Put every card in its place; off = how far the finger has moved, in cards */
-  const lay = (off: number) => { [...box.current!.children].forEach((c, i) => { let k = (((i - at + off) % L) + L) % L; if (k > L / 2) k -= L; const a = Math.abs(k), s = (c as HTMLElement).style, [shade, tag, name] = [...c.children].slice(1) as HTMLElement[], seen = String(Math.max(0, 1 - a * 2)); s.transform = `translateX(${(k * (31.5 - a * 3.7)).toFixed(1)}%) translateY(${(a * 2.3).toFixed(1)}%) rotate(${(k * 4).toFixed(2)}deg) scale(${(1 - a * .11).toFixed(3)})`; shade.style.opacity = (a * .17).toFixed(3); tag.style.opacity = name.style.opacity = seen; s.zIndex = String(20 - Math.round(a * 2)); s.opacity = a > 2.6 ? '0' : a > 2 ? String((2.6 - a) / .6) : '1'; s.pointerEvents = a > 2.3 ? 'none' : ''; }) }
-  useLayoutEffect(() => { lay(0) }, [at])
-  const step = (k: number) => set(a => (a + k + L) % L)
-  const up = (go: boolean) => { const g = d.current; if (!g.on) return; g.on = false; box.current!.classList.remove('hand'); if (!g.moved) return; const k = go ? Math.max(-2, Math.min(2, Math.round(-(g.off + g.v * .9)))) || (Math.abs(g.v) > .3 ? (g.v < 0 ? 1 : -1) : 0) : 0; k ? step(k) : lay(0) }
-  return <div className="fan" ref={box} role="group" aria-label={t('venues')} onPointerDown={e => { d.current = { x: e.clientX, on: true, moved: false, v: 0, lx: e.clientX, lt: e.timeStamp, off: 0 } }}
-    onPointerMove={e => { const g = d.current; if (!g.on) return; const dx = e.clientX - g.x; if (!g.moved) { if (Math.abs(dx) < 6) return; g.moved = true; g.x = e.clientX; box.current!.classList.add('hand'); box.current!.setPointerCapture(e.pointerId); return } const dt = e.timeStamp - g.lt; if (dt > 0) { g.v = g.v * .4 + (e.clientX - g.lx) / dt * .6; g.lx = e.clientX; g.lt = e.timeStamp } g.off = dx / ((e.currentTarget.firstElementChild as HTMLElement).offsetWidth * .7); lay(g.off) }}
-    onPointerUp={() => up(true)} onPointerCancel={() => up(false)} onKeyDown={e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }}>
-    {list.map((p, i) => { const n = events.filter(e => e.venue === p.id).length
-      return <button key={p.id} className={i === at ? 'mid-card' : ''} tabIndex={i === at ? 0 : -1} onClick={() => { if (d.current.moved) { d.current.moved = false; return } i === at ? show(p) : set(i) }}>
-        <img src={pic(p)} alt="" draggable={false} decoding="async" /><i /><em>{p.no ? t('venue_no', p.no) : t('soon_tag')}</em><span><b>{nm(lang, p.name)}</b><small>{p.id === 'vc-summit' ? '12–13 Jan 2027' : p.confirmed === false ? t('soon') : n === 1 ? t('one_event') : t('n_events', n)}</small></span></button> })}
-  </div>
-}
-
 const EventsPage = memo(function EventsPage({ lang, show }: { lang: Lang; show: (p: Place) => void }) {
-  const t = tr(lang), now = ist(), today = now.date >= app.event.start && now.date <= app.event.end ? +now.date.slice(8) : 3
-  const [day, setDay] = useState(today), [art, setArt] = useState<string | null>(null)
-  const left = Math.round((Date.parse(app.event.start) - Date.parse(now.date)) / 864e5)
-  const list = events.filter(e => e.day === day && (!art || e.art === art)), arts = [...new Set(events.filter(e => e.day === day).map(e => e.art))]
+  const t = tr(lang), now = ist(), left = Math.round((Date.parse(app.event.start) - Date.parse(now.date)) / 864e5), meet = byId('vc-summit')
   return <>
     <header className="hi"><div><h1>{app.event.name}</h1><p>3–7 {t('feb')} 2027</p></div><span className="count">{left > 0 ? t('days_left', left) : now.date <= app.event.end ? t('today') : t('ended')}</span></header>
-    <Fan lang={lang} show={show} />
-    <h2>{t('schedule')}</h2>
-    <div className="days">{[3, 4, 5, 6, 7].map(d => <button key={d} aria-pressed={day === d} onClick={() => { setDay(d); setArt(null) }}><b>{d}</b><small>{t('feb')}</small></button>)}</div>
-    {arts.length > 1 && <Chips key={day} label={t('schedule')} value={art} onPick={setArt} items={[{ id: null, name: t('all') }, ...arts.map(a => ({ id: a, name: t(`art_${a}` as Key) }))]} />}
-    <ul className="evs fresh" key={`${day}-${art}`}>{list.map(e => <EventRow key={e.id} e={e} lang={lang} onClick={() => show(byId(e.venue)!)} />)}</ul><p className="fine"><Clock3 size={16} />{t('tentative')}</p>
-    <h2>{t('faq')}</h2><div className="faq">{faqs.map((f, i) => <details key={i}><summary>{nm(lang, f.q)}<ChevronDown size={20} /></summary><p>{nm(lang, f.a)}</p></details>)}</div>
+    {meet && now.date <= '2027-01-13' && <button className="meet" onClick={() => show(meet)}><span><b>12–13</b><small>{dateText(lang, '2027-01-12', { month: 'short' })}</small></span><span><b>{nm(lang, meet.name)}</b><small>{meet.confirmed === false ? t('soon') : t('tab_map')}</small></span><ChevronRight size={18} /></button>}
+    <Schedule lang={lang} now={now} show={show} />
+    <h2>{t('faq')}</h2><Faq items={faqs.map(f => ({ q: nm(lang, f.q), a: nm(lang, f.a) }))} />
     <a className="btn full" target="_blank" rel="noreferrer" href={app.event.website}><ExternalLink size={18} />{t('official')}</a>
   </>
 })

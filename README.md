@@ -40,7 +40,7 @@ One tap later, the whole campus is in view.
 | **Find anything** | Search buildings, hostels, food, gates, parking and events, or slide through the filters. |
 | **Walk there** | A route along the real campus roads, with distance and minutes. |
 | **Know where you are** | Use the phone's location, or scan a QR sign on campus. |
-| **Follow the festival** | Schedule by day, venue cards, and what is on right now. |
+| **Follow the festival** | A clear schedule by day and time, numbered like the venues on the map, showing what is on right now. |
 | **Reach the campus** | Directions from bus stands, the railway station and airports. |
 | **Get help fast** | Emergency numbers and festival contacts, one tap to call. |
 | **Stay safe** | The deep pit and construction sites are marked "No entry" and never get a route. |
@@ -148,6 +148,7 @@ node scripts/place-pictures.mjs   # cut the place pictures again
 | `src/ui/MapView.tsx` | The map: moving, zooming, pins, routes and locked edges |
 | `src/ui/Sheet.tsx` | The phone panel that follows the finger |
 | `src/ui/Intro.tsx` | The opening |
+| `src/ui/Schedule.tsx`, `src/ui/Faq.tsx` | The festival schedule, and the questions and answers |
 | `src/lib/geo.ts` | Positions and walking routes |
 | `src/lib/back.ts` | The phone's Back button |
 | `src/sw.js` | Offline use |
