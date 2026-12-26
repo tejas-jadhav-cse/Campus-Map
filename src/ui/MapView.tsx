@@ -114,6 +114,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('keydown', key)
     return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key) }
   }, [])
+  useEffect(() => { P.current.onEnd?.(S.current.end); touch() }, [props.onEnd]) // a layout that has the buttons starts with the right state
   useEffect(() => { S.current.lab = S.current.pz = 0; touch() }, [props.pins, props.selected, props.route, props.me])
 
   return <div className="map" ref={box} tabIndex={0} role="application" aria-label="Campus map">

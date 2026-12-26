@@ -11,6 +11,7 @@ import MapView, { type MapApi } from './ui/MapView'
 import Intro from './ui/Intro'
 import Chips from './ui/Chips'
 import Faq from './ui/Faq'
+import Plane from './ui/Plane'
 import Reach from './ui/Reach'
 import Schedule, { dateText } from './ui/Schedule'
 import Sheet from './ui/Sheet'
@@ -116,12 +117,13 @@ export default function App() {
 
   return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} tab-${tab}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
     <div className="ui" inert={intro}>
-    <MapView ref={map} onEnd={setEnd} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
+    <MapView ref={map} onEnd={wide ? setEnd : undefined} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
       onPoint={tool ? ll => { const s = `"lat":${ll.lat.toFixed(6)},"lng":${ll.lng.toFixed(6)}`; navigator.clipboard?.writeText(s); setToast(s) } : undefined}
       pad={welcome ? wide ? { top: 0, bottom: 0, left: Math.max(400, panel) + 32 } : { top: 10, bottom: side ? 230 : Math.min(innerHeight * .64, 560), left: 0 } : side ? { top: 16, bottom: 16, left: card ? 400 : 420 } : { top: wide ? 60 : card ? 70 : 190, bottom: wide ? 60 : card ? over : 100, left: wide ? panel + 32 : 0 }}
       hide={{ left: intro ? 0 : wide ? panel : side && card ? 376 : 0, bottom: wide || side ? 0 : welcome ? innerHeight * .5 : card ? Math.max(0, over - 40) : 0 }} />
 
     <div className={`shade${welcome ? ' tall' : ''}`} aria-hidden="true"><i /><i /></div>
+    {!intro && !tool && <Plane quiet={welcome || tab !== 'map' || card || searching} left={wide ? panel + 16 : 0} low={welcome && !wide} />}
     {wide && <div className="panel" />}
     <header className="top">
       <div className="search"><button className="q" onClick={() => setSearching(true)}><Search size={21} /><span>{t('search')}</span></button>{wide && <button className="round lime" onClick={() => locate()} aria-label={t('locate')} title={t('locate')}><LocateFixed size={21} /></button>}</div>
