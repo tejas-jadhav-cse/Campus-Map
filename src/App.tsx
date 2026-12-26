@@ -58,7 +58,7 @@ export default function App() {
   const [picking, setPicking] = useState(false)
   const [toast, setToast] = useState<string | null>(from0 ? 'at' : null)
   const [intro, setIntro] = useState(!query.has('pick')), [first] = useState(() => !store.get('intro'))
-  const [form, setForm] = useState(shape), [panel, setPanel] = useState(panelW), [ret, setRet] = useState<Tab | null>(null), [nav, setNav] = useState<Tab>('map'), [ready, setReady] = useState(false), [modeTab, setModeTab] = useState(mode), [over, setOver] = useState(0)
+  const [form, setForm] = useState(shape), [panel, setPanel] = useState(panelW), [ret, setRet] = useState<Tab | null>(null), [nav, setNav] = useState<Tab>('map'), [ready, setReady] = useState(false), [end, setEnd] = useState<'in' | 'out' | null>(null), [modeTab, setModeTab] = useState(mode), [over, setOver] = useState(0)
   useEffect(() => setNav(tab), [tab]); useEffect(() => setModeTab(mode), [mode])
   useEffect(() => { if (intro) return; const id = setTimeout(() => startTransition(() => setReady(true)), 1500); return () => clearTimeout(id) }, [intro]) // build the other pages quietly, so a tap only has to show them
   const wide = form === 'wide', side = form === 'side'
@@ -116,7 +116,7 @@ export default function App() {
 
   return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} tab-${tab}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
     <div className="ui" inert={intro}>
-    <MapView ref={map} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
+    <MapView ref={map} onEnd={setEnd} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
       onPoint={tool ? ll => { const s = `"lat":${ll.lat.toFixed(6)},"lng":${ll.lng.toFixed(6)}`; navigator.clipboard?.writeText(s); setToast(s) } : undefined}
       pad={welcome ? wide ? { top: 0, bottom: 0, left: Math.max(400, panel) + 32 } : { top: 10, bottom: side ? 230 : Math.min(innerHeight * .64, 560), left: 0 } : side ? { top: 16, bottom: 16, left: card ? 400 : 420 } : { top: wide ? 60 : card ? 70 : 190, bottom: wide ? 60 : card ? over : 100, left: wide ? panel + 32 : 0 }}
       hide={{ left: intro ? 0 : wide ? panel : side && card ? 376 : 0, bottom: wide || side ? 0 : welcome ? innerHeight * .5 : card ? Math.max(0, over - 40) : 0 }} />
@@ -133,7 +133,7 @@ export default function App() {
     <div className="tools">
       <button className="round" onClick={() => map.current?.whole()} aria-label={t('whole')} title={t('whole')}><Maximize size={20} /></button>
       {!wide && <button className="round lime" onClick={() => locate()} aria-label={t('locate')}><LocateFixed size={23} /></button>}
-      {wide && <><button className="round" onClick={() => map.current?.zoom(1.5)} aria-label={t('zoom_in')}><Plus size={20} /></button><button className="round" onClick={() => map.current?.zoom(1 / 1.5)} aria-label={t('zoom_out')}><Minus size={20} /></button></>}
+      {wide && <><button className="round" disabled={end === 'in'} onClick={() => map.current?.zoom(1.5)} aria-label={t('zoom_in')}><Plus size={20} /></button><button className="round" disabled={end === 'out'} onClick={() => map.current?.zoom(1 / 1.5)} aria-label={t('zoom_out')}><Minus size={20} /></button></>}
     </div>
     {card && !wide && <div className="over"><button className="round" onClick={closeCard} aria-label={t('back')}><ArrowLeft size={21} /></button><button className="round lime" onClick={() => locate()} aria-label={t('locate')}><LocateFixed size={21} /></button></div>}
 

@@ -169,6 +169,6 @@ Made with React, TypeScript and Vite.
 
 ## Credits
 
-Created by **[Surprisingly Tejas](https://github.com/tejas-jadhav-cse)**.
+Created by **[tejasjadhav.design](https://www.tejasjadhav.design)**.
 
 Roads and some outlines © OpenStreetMap contributors (ODbL). Elevation: Copernicus GLO-30 DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
