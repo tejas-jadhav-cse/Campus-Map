@@ -28,13 +28,15 @@ Places with `"confirmed":false` show as dashed dummy pins and offer no walking r
 Open `/?posters` **on the live website** and print. Scanning one opens the map from that gate or venue.
 
 ## The 3D picture
-The ground follows real elevation data (`scripts/scene/dem.js`), with heights exaggerated so slopes are easy to see.
+The campus is one level surface, except the climb from Foundation Gate to the fountain (`LEVEL` in `scripts/scene/terrain.js`). Real hills (`dem.js`) appear only outside it, and there is a bank around the Convocation Ground.
 To change it: `geometry.js` has buildings, roads, walls, construction sites and food courts; `terrain.js` has ground levels; `scene.js` has the models.
 After any change run `npm run render`, because the pins use heights saved with the picture.
 
 Places with the category `closed` (the pit and construction sites) show a warning and never get a walking route.
 
 Buildings, roads and trees are described in `scripts/scene/`. `npm run render` redraws the picture (needs Chrome).
-`node scripts/check-routes.mjs` checks that every place can be reached on foot.
+`node scripts/check-routes.mjs` checks that every place can be reached on foot, that no road has a gap, and that no road runs through a building.
+`node scripts/check-overlay.mjs` draws the roads and buildings over a satellite picture, to find mismatches.
+`node scripts/render-map.mjs top x0 y0 x1 y1` draws part of the campus from straight above.
 
 Roads and some outlines © OpenStreetMap contributors (ODbL). Elevation: Copernicus GLO-30 DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.

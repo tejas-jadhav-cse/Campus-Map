@@ -1,7 +1,7 @@
 import view from '../data/view.json'
 import terrain from '../data/terrain.json'
 import placesRaw from '../data/places.json'
-import { roads, paths } from '../../scripts/scene/geometry.js'
+import { roads, paths, curve } from '../../scripts/scene/geometry.js'
 
 export type Cat = 'venue' | 'building' | 'hostel' | 'food' | 'gate' | 'parking' | 'sports' | 'landmark' | 'shop' | 'service' | 'closed'
 export type LL = { lat: number; lng: number }
@@ -46,7 +46,7 @@ let net: Net | null = null
 function network(): Net {
   if (net) return net
   const pts: [number, number][] = [], adj: [number, number][][] = [], owner: number[] = []
-  const lines = [...(roads as [number[][], number, string][]).map(r => r[0]), ...(paths as number[][][])]
+  const lines = [...(roads as [number[][], number, string][]).map(r => curve(r[0], 6) as number[][]), ...(paths as number[][][]).map(p => curve(p, 6) as number[][])]
   const link = (a: number, b: number, k = 1) => { const d = Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) * k; adj[a].push([b, d]); adj[b].push([a, d]) }
   lines.forEach((l, li) => { let prev = -1; for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let s = i ? 1 : 0; s <= n; s++) { pts.push([a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]); adj.push([]); owner.push(li); const c = pts.length - 1; if (prev >= 0) link(prev, c); prev = c } } })
   for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (owner[i] !== owner[j] && Math.abs(pts[i][0] - pts[j][0]) < 8 && Math.abs(pts[i][1] - pts[j][1]) < 8) link(i, j, 1.15)

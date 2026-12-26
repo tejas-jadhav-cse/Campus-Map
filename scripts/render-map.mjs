@@ -9,13 +9,15 @@ let b, p
 async function open() {
   await b?.close()
   b = await puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 540000, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] })
-  p = await b.newPage(); p.on('pageerror', e => { console.log('PAGE', e.message); process.exit(1) }); p.on('console', m => /error|warn/.test(m.type()) && console.log(m.text().slice(0, 300)))
+  p = await b.newPage(); p.on('pageerror', e => { console.log('PAGE', e.message); process.exit(1) }); p.on('console', m => m.type() === 'error' && !/WebGL|404|vite|Shader/.test(m.text()) && console.log(m.text().slice(0, 300)))
   await p.goto(srv.resolvedUrls.local[0]); await p.waitForFunction('window.ready', { timeout: 60000 }); console.log(await p.evaluate('gpu'))
+  // small warm-up picture: loads textures and shaders before the heavy work
+  await p.evaluate(() => renderMap({ W: 256, H: 256, N: 2, shadow: 1024 })); await new Promise(z => setTimeout(z, 400))
 }
 await open()
 // Large pictures are drawn in parts so they fit in graphics memory
-export async function shot(o, tries = 2) {
-  try { return await draw(o) } catch (e) { if (tries < 2) throw e; console.log('retrying:', e.message.slice(0, 200)); await open(); return shot(o, tries - 1) }
+export async function shot(o, tries = 3) {
+  try { return await draw(o) } catch (e) { if (tries < 2) throw e; console.log('retrying:', e.message.slice(0, 200)); await new Promise(z => setTimeout(z, 2500)); await open(); return shot(o, tries - 1) }
 }
 async function draw(o) {
   const t = Date.now(), Q = o.W > 4096 ? 4096 : 4096, parts = []; let m
@@ -26,17 +28,18 @@ async function draw(o) {
   console.log('render', o.W, o.H, 'trees', m.trees, (Date.now() - t) / 1000 + 's')
   const img = await sharp({ create: { width: o.W, height: o.H, channels: 3, background: '#fff' }, limitInputPixels: false }).composite(parts).png({ compressionLevel: 1 }).toBuffer()
   if (o.W > 4096) { fs.writeFileSync('render-out/raw.png', img); fs.writeFileSync('render-out/raw.json', JSON.stringify(m)) }
+  { const st = await sharp(img, { limitInputPixels: false }).removeAlpha().resize(64, 64, { fit: 'fill' }).stats(); if (st.channels.every(c => c.stdev < 5)) throw new Error('the picture came out blank') }
   const g = await sharp(img, { limitInputPixels: false }).resize(3, 3, { fit: 'fill' }).removeAlpha().raw().toBuffer(); for (let i = 0; i < 27; i += 3) if (g[i + 1] > 215 || g[i + 1] < 60) throw new Error('part of the picture came out blank: ' + g.join(' '))
   return { m, img }
 }
 fs.mkdirSync('render-out', { recursive: true })
 try {
   if (process.argv[2] === 'test') for (const az of process.argv.slice(3).map(Number)) { const { img } = await shot({ az, W: 1200, H: 1200, N: 14, el: Number(process.env.EL || 43), span: 1230, target: [600, 660] }); await sharp(img, { limitInputPixels: false }).jpeg({ quality: 88 }).toFile(`render-out/az${az}.jpg`) }
-  else if (process.argv[2] === 'view') { const [x, y, span, az, el] = process.argv.slice(3).map(Number); const { img } = await shot({ ...(await import('./finish-map.mjs')).VIEW, az, el, W: 1600, H: 1000, N: 16, target: [x, y], span, fov: 30 }); await sharp(img).jpeg({ quality: 88 }).toFile('render-out/view.jpg') } // any angle, to lay beside a photo
+  else if (process.argv[2] === 'view') for (let k = 3; k < process.argv.length; k += 5) { const [x, y, span, az, el] = process.argv.slice(k, k + 5).map(Number); const { img } = await shot({ ...(await import('./finish-map.mjs')).VIEW, az, el, W: 1600, H: 1000, N: 16, target: [x, y], span, fov: 30 }); await sharp(img).jpeg({ quality: 88 }).toFile('render-out/' + 'view' + (k > 3 ? (k - 3) / 5 + 1 : '') + '.jpg') } // any angle, to lay beside a photo
   else if (process.argv[2] === 'top') { // straight-down view of a box, to lay beside a satellite photo: top x0 y0 x1 y1
-    const [x0, y0, x1, y1] = process.argv.slice(3).map(Number), H = 1100, W = Math.round(H * (x1 - x0) / (y1 - y0)); const { img } = await shot({ az: 0, el: 89.9, W, H, N: 14, fov: 4, shadow: 8192, target: [(x0 + x1) / 2, (y0 + y1) / 2], span: y1 - y0 })
+    for (let k = 3; k < process.argv.length; k += 4) { const [x0, y0, x1, y1] = process.argv.slice(k, k + 4).map(Number), H = 1100, W = Math.round(H * (x1 - x0) / (y1 - y0)); const { img } = await shot({ az: 0, el: 89.9, W, H, N: 14, fov: 4, shadow: 4096, target: [(x0 + x1) / 2, (y0 + y1) / 2], span: y1 - y0 })
     let g = ''; const s = H / (y1 - y0); for (let x = Math.ceil(x0 / 20) * 20; x < x1; x += 20) g += `<line x1="${(x - x0) * s}" x2="${(x - x0) * s}" y1="0" y2="${H}" stroke="#ff06"/><text x="${(x - x0) * s + 2}" y="12" font-size="12">${x}</text>`; for (let y = Math.ceil(y0 / 20) * 20; y < y1; y += 20) g += `<line y1="${(y - y0) * s}" y2="${(y - y0) * s}" x1="0" x2="${W}" stroke="#ff06"/><text y="${(y - y0) * s - 2}" x="2" font-size="12">${y}</text>`
-    await sharp(img).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`) }]).jpeg({ quality: 88 }).toFile('render-out/top.jpg')
+    await sharp(img).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`) }]).jpeg({ quality: 88 }).toFile('render-out/top' + (k > 3 ? (k - 3) / 4 + 1 : '') + '.jpg') }
   }
   else if (process.argv[2] === 'check') { // close-ups: name:x:y:size
     const { H } = await import('./scene/terrain.js'); const { VIEW } = await import('./finish-map.mjs'); const { m, img } = await shot({ ...VIEW, W: 6144, H: 6144, N: 14, shadow: 8192 }); const v = m.vp

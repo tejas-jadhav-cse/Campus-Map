@@ -1,4 +1,4 @@
-import { roads, paths, trunk, fields, water, woods, arc, sector, sites, pit, foodCourts, statues, turf, O, oT, elephantPark, dry, convo } from './geometry.js'
+import { roads, paths, trunk, fields, water, woods, arc, sector, sites, pit, foodCourts, statues, turf, O, oT, elephantPark, dry, convo, yT, curve, berry, canteenPark, lowerCourt, low } from './geometry.js'
 import { H } from './terrain.js'
 // Paints the ground texture. World rect: X0..X0+S on both axes.
 export const X0 = -420, Y0 = -420, S = 2200, RES = 8192
@@ -10,7 +10,7 @@ export function paintGround() {
   const g = c.getContext('2d', { willReadFrequently: false })
   g.scale(k, k); g.translate(-X0, -Y0)
   const poly = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() }
-  const line = p => { g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) { const m = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]; p.length > 3 ? g.quadraticCurveTo(...p[i], ...m) : g.lineTo(...p[i]) } g.lineTo(...p[p.length - 1]) }
+  const line = p => { g.beginPath(); curve(p).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)) }
   const fill = (p, col) => { poly(p); g.fillStyle = col; g.fill() }
   const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h) }
   g.lineJoin = g.lineCap = 'round'
@@ -63,11 +63,21 @@ export function paintGround() {
   pave([[651, 350], [670, 348], [674, 376], [671, 420], [656, 414], [652, 386]], '#b9b1a2', '#a1988a', 3)
   fill([[655, 320], [664, 322], [664, 342], [655, 338]], '#a89f62')
   pave([[688, 424], [712, 421], [716, 440], [690, 441]], '#cf9478', '#b0745a', 3)
-  // paved commons between SP, SIEM and the round building
-  pave([[262, 842], [425, 840], [434, 868], [434, 1010], [408, 1022], [352, 1022], [345, 1030], [262, 1024]], '#d9cfbb', '#bdb19b', 4)
-  for (const [x, y, w, h] of [[322, 915, 26, 20], [324, 960, 20, 40], [352, 912, 70, 24], [398, 960, 20, 30], [395, 842, 28, 20], [266, 870, 7, 120], [350, 1000, 50, 12], [308, 1003, 34, 16]]) rect(x, y, w, h, '#7fb850')
-  pave([[62, 895], [150, 895], [150, 1002], [116, 1002], [116, 920], [62, 920]], '#dbd0bb', '#bfb29c', 4)
-  for (const [x, y, w, h] of [[122, 925, 12, 20], [122, 960, 12, 35], [66, 899, 26, 12]]) rect(x, y, w, h, '#7fb850')
+  // Y Building court, SP and SIEM commons: paving, garden beds and lawns, from the current satellite view
+  { const Q = l => l.map(yT), PV = '#d3cabb', PL = '#b5aa98', bed = (l, c = '#7da548') => fill(Q(l), c), box4 = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    pave(Q([[340, 330], [545, 330], [580, 376], [570, 590], [545, 625], [482, 628], [482, 560], [500, 400], [340, 400]]), PV, PL, 3); pave(Q([[318, 160], [735, 165], [735, 186], [620, 200], [600, 236], [395, 222], [318, 222]]), '#c9bda8', '#aa9d88', 4)
+    for (const b of [box4(355, 366, 420, 380), box4(445, 366, 505, 380), box4(383, 396, 500, 424), box4(462, 430, 482, 690), box4(500, 488, 522, 540), box4(500, 555, 520, 606), box4(310, 240, 330, 350)]) bed(b, '#6f9f42')
+    bed(box4(676, 338, 736, 620), '#a08157'); for (let y = 346; y < 616; y += 15) for (const x of [680, 709]) bed(box4(x, y, x + 24, y + 9), ['#6f9a45', '#8aa552', '#5f8c3c'][(y / 15 | 0) % 3])
+    for (let i = 0; i < 6; i++) bed(box4(645 + i * 15, 308, 654 + i * 15, 330), '#e6ddcb')
+    // lemon orchard with white mulch rows, scrub to the south
+    bed([[112, 466], [246, 466], [318, 520], [318, 700], [96, 706]], '#a98a5c'); for (let i = 0; i < 10; i++) bed(box4(112 + i * 13.5, 474, 116 + i * 13.5, 696), '#e4dfd2')
+    bed([[480, 640], [650, 640], [650, 900], [480, 900]], '#b08f62')
+    pave(Q([[868, 236], [1326, 236], [1334, 470], [1330, 655], [1275, 690], [1120, 702], [916, 696], [862, 640]]), PV, PL, 3)
+    for (const b of [[[1095, 398], [1240, 392], [1235, 452], [1200, 456], [1100, 452]], [[1002, 520], [1090, 460], [1104, 520], [1112, 590], [1012, 650]], [[1168, 358], [1282, 356], [1310, 320], [1312, 380], [1240, 420], [1170, 392]], [[868, 440], [898, 440], [896, 640], [866, 624]], box4(930, 660, 1006, 690), box4(1040, 660, 1070, 690), box4(1255, 440, 1320, 484), [[1230, 560], [1310, 545], [1316, 600], [1290, 640], [1240, 600]], box4(1290, 250, 1320, 300), box4(1090, 240, 1126, 288)]) bed(b, '#7ca347')
+    bed(box4(1125, 632, 1256, 690), '#a77f58'); for (let i = 0; i < 4; i++) bed(box4(1130, 637 + i * 13, 1250, 643 + i * 13), '#6f9a45')
+    bed([[1040, 60], [1240, 60], [1286, 130], [1288, 200], [1200, 210], [1010, 206], [985, 196], [1020, 130]], '#7ea64a'); pave(Q([[1135, 185], [1170, 185], [1170, 236], [1135, 236]]), PV, PL, 3); pave(Q([[1142, 50], [1172, 50], [1172, 82], [1142, 82]]), PV, PL, 3)
+    pave(Q([[1481, 280], [1512, 280], [1512, 700], [1475, 760]]), '#cfc6b4', '#b0a48f', 4); pave(Q([[912, 830], [1130, 838], [1330, 846], [1400, 830], [1420, 850], [1320, 862], [912, 862]]), '#cbbfa9', '#ab9f89', 4) }
+  // SIPS forecourt
   pave([[545, 826], [582, 826], [582, 850], [545, 850]], '#d9cfbb', '#bdb19b', 3)
   // Convocation Ground: rolled earth, palms and a wall on the west, scrub on the bank to the east
   g.save(); g.filter = 'blur(4px)'; fill([[222, 536], [262, 545], [300, 575], [345, 640], [372, 690], [404, 738], [380, 758], [240, 762], [230, 690], [222, 620]], '#a98a5e'); g.filter = 'blur(2px)'; fill(convo, '#cdb088'); g.restore()
@@ -86,9 +96,12 @@ export function paintGround() {
   // SITRC amphitheatre lawn: open on the north-east, where the ring road and trees are
   // canteen garden: grass, red soil by the court, and the walled yard to the east
   g.save(); g.filter = 'blur(2px)'; fill([[566, 500], [580, 508], [590, 526], [612, 526], [632, 518], [640, 528], [612, 546], [584, 546], [566, 524]], '#7f9d47'); fill([[606, 524], [620, 512], [636, 518], [630, 530], [612, 534]], '#a9683f'); g.restore()
-  g.save(); g.filter = 'blur(2px)'; fill([[648, 514], [672, 503], [692, 506], [712, 528], [716, 546], [700, 554], [668, 556], [648, 536]], '#b9ad99'); g.restore(); pave([[655, 517], [666, 510], [706, 549], [694, 556]], '#cf9e88', '#ad7a66', 3)
+  // Central Canteen parking: the whole area inside the curved road
+  fill(canteenPark, '#a9a59d'); poly(canteenPark); g.strokeStyle = '#d9d3c6'; g.lineWidth = 1.6; g.stroke(); g.save(); poly(canteenPark); g.clip(); for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.06)' : 'rgba(60,60,60,.06)'; g.beginPath(); g.arc(630 + rnd() * 112, 498 + rnd() * 100, 1 + rnd() * 6, 0, 7); g.fill() }
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = .55; for (const [x0, x1, y] of [[678, 712, 507.5], [666, 724, 526.5], [664, 734, 545.5]]) { for (let x = x0; x <= x1; x += 4.1) { g.beginPath(); g.moveTo(x, y - 3.6); g.lineTo(x, y + 3.6); g.stroke() } g.beginPath(); g.moveTo(x0, y + (y > 540 ? 3.6 : -3.6)); g.lineTo(x1, y + (y > 540 ? 3.6 : -3.6)); g.stroke() } g.restore()
   { g.save(); g.filter = 'blur(3px)'; fill([[448, 536], [530, 536], [566, 548], [604, 584], [602, 606], [580, 634], [530, 645], [480, 632], [452, 596]], '#a98a62'); g.filter = 'blur(6px)'; fill([[540, 560], [566, 552], [596, 582], [580, 600], [556, 596]], '#86a04c'); fill([[452, 540], [500, 538], [470, 560]], '#8a9a52'); g.restore()
     fill(sector(529, 562, 74, 88, 40, 200, 40), '#8f897e'); fill([[412, 516], [526, 520], [526, 537], [438, 537], [438, 580], [412, 580]], '#a59d8f'); fill([[411, 480], [518, 482], [518, 493], [411, 491]], '#6f7d45') }
+  { g.save(); g.filter = 'blur(4px)'; fill([[280, 400], [345, 372], [380, 350], [440, 350], [477, 380], [452, 398], [402, 400], [350, 446], [340, 470], [318, 470], [290, 442]], '#8a7a4c'); g.filter = 'blur(6px)'; fill([[296, 412], [320, 400], [336, 440], [316, 460]], '#a5794c'); fill([[380, 366], [440, 358], [456, 384], [410, 392]], '#6f7f40'); g.restore() }
   // front lawn, arrival court with grass fingers, flower beds
   fill([[472, 422], [486, 412], [500, 404], [506, 406], [518, 430], [529, 458], [535, 490], [537, 522], [519, 522], [520, 441], [503, 438], [482, 443], [474, 440]], '#78a845')
   fill([[424, 458], [440, 442], [447, 452], [446, 464], [432, 482], [410, 486], [402, 490]], '#8a9a50'); fill([[424, 466], [438, 456], [440, 462], [428, 472]], '#b07a50')
@@ -99,20 +112,29 @@ export function paintGround() {
   const cols = { a: ['#d8d3c6', '#8d8f92'], c: ['#e9e1d3', '#cfc0b3'], d: ['#b99f70', '#ccb586'] }
   line(trunk); g.strokeStyle = '#cfc6af'; g.lineWidth = 34; g.stroke(); line(trunk); g.strokeStyle = '#8f9092'; g.lineWidth = 29; g.stroke()
   g.setLineDash([9, 9]); for (const o of [-7.2, 7.2]) { line(trunk.map(([x, y]) => [x + o * .32, y + o * .95])); g.strokeStyle = '#fff'; g.lineWidth = .9; g.stroke() } g.setLineDash([]); line(trunk); g.strokeStyle = '#d9d2be'; g.lineWidth = 3; g.stroke(); line(trunk); g.strokeStyle = '#6f9a45'; g.lineWidth = 1.7; g.stroke()
-  for (const pass of [0, 1]) for (const [p, w, t] of roads) { line(p); g.strokeStyle = cols[t][pass]; g.lineWidth = pass ? w : w + (t === 'd' ? 0 : 3.4); g.stroke() }
-  g.setLineDash([4, 5]); for (const [p, w, t] of roads) if (t !== 'd' && w > 8) { line(p); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = .55; g.stroke() } g.setLineDash([])
   for (const pass of [0, 1]) for (const p of paths) { line(p); g.strokeStyle = pass ? '#eadfca' : '#bfb193'; g.lineWidth = pass ? 3 : 4; g.stroke() }
+  const byType = [...roads].sort((a, b) => 'dca'.indexOf(a[2]) - 'dca'.indexOf(b[2]))
+  for (const pass of [0, 1]) for (const [p, w, t] of byType) { line(p); g.strokeStyle = cols[t][pass]; g.lineWidth = pass ? w : w + (t === 'd' ? 0 : 3.4); g.stroke() }
+  g.setLineDash([4, 5]); for (const [p, w, t] of roads) if (t !== 'd' && w > 8) { line(p); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = .55; g.stroke() } g.setLineDash([])
+  for (const [p, w, t] of roads) for (const e of [p[0], p[p.length - 1]]) for (const [q, w2, t2] of roads) if (q !== p && t !== 'd' && nearLine(curve(q), e) < 3) { g.beginPath(); g.arc(e[0], e[1], Math.min(w, w2) * .45, 0, 7); g.fillStyle = cols[t === 'a' || t2 === 'a' ? 'a' : 'c'][1]; g.fill() }
+  g.beginPath(); g.moveTo(966.5, 371.5); g.lineTo(976.5, 369.5); g.strokeStyle = '#f3ead6'; g.lineWidth = 1.5; g.stroke() // speed breaker by the stationery courtyard
   // zebra crossings
-  for (const [x, y, a] of [[219, 806, 0], [240, 822, 90], [648, 758, 0], [752, 114, 4], [505, 868, 90]]) { g.save(); g.translate(x, y); g.rotate(a * Math.PI / 180); for (let i = -5; i <= 5; i += 2.1) rectIn(i, -3, 1.2, 6) ; g.restore() }
+  for (const [x, y, a] of [[225, 809, 0], [245, 830.5, 90], [219, 847, 0], [201, 827.5, 90], [648, 758, 0], [752, 114, 4], [505, 868, 90]]) { g.save(); g.translate(x, y); g.rotate(a * Math.PI / 180); for (let i = -5; i <= 5; i += 2.1) rectIn(i, -3, 1.2, 6) ; g.restore() }
   function rectIn(x, y, w, h) { g.fillStyle = '#fff'; g.fillRect(x, y, w, h) }
   // Elephant roundabout
+  // Y-Building Chowk: one wide concrete crossing with rounded corners and the faint red joint lines
+  { const cc = '#a7a49e'; g.fillStyle = cc; g.beginPath(); g.moveTo(218, 806); g.quadraticCurveTo(217, 821, 198, 821.5); g.lineTo(198, 833); g.quadraticCurveTo(212, 834, 213, 850); g.lineTo(225, 850); g.quadraticCurveTo(227, 837, 248, 837.5); g.lineTo(248, 826); g.quadraticCurveTo(231, 825, 231, 806); g.closePath(); g.fill(); g.strokeStyle = 'rgba(176,96,74,.5)'; g.lineWidth = .7; for (const [a, b, c, d] of [[223, 806, 221, 850], [198, 827.4, 248, 831.4]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke() }
+    // steps from the road up to Y Building
+    for (let i = 0; i < 7; i++) rect(154.5, 833 + i * 2.6, 9, 1.5, i % 2 ? '#d9cfbc' : '#b9ab94') }
+  // fountain roundabout: ringed paving
+  g.beginPath(); g.arc(337, 358, 12.5, 0, 7); g.fillStyle = '#8d8f92'; g.fill(); for (const [r, c] of [[7.6, '#cfc7b8'], [7, '#a9a297'], [5.8, '#cfc7b8'], [5.2, '#b5aea2']]) { g.beginPath(); g.arc(337, 358, r, 0, 7); g.fillStyle = c; g.fill() }
   // Elephant roundabout, joined to the road, and its parking
   fill([[624, 692], [640, 680], [652, 676], [654, 724], [640, 722], [626, 716]], '#8d8f92'); g.beginPath(); g.arc(634, 701, 17, 0, 7); g.fillStyle = '#8d8f92'; g.fill(); g.beginPath(); g.arc(634, 701, 10.6, 0, 7); g.fillStyle = '#e6dfd0'; g.fill(); g.beginPath(); g.arc(634, 701, 9.6, 0, 7); g.fillStyle = '#6fb544'; g.fill()
   for (const p of elephantPark) pave(p, '#cf8f72', '#b3745a', 2.4)
   pave([[583, 681], [592, 677], [604, 690], [600, 702], [589, 696]], '#cbc4b6', '#a59d8e', 4)
   g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = .5; for (const [x, y, n] of [[592.5, 712.6, 7], [602, 723.4, 6]]) for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(x + i * 3.1, y - i * 1.75); g.lineTo(x + i * 3.1 + 3.4, y - i * 1.75 + 5.8); g.stroke() } for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(584 + i * 3.1, 731); g.lineTo(584.6 + i * 3.1, 737.6); g.stroke() }
   // Football ground
-  fill([[648, 890], [776, 888], [780, 1034], [646, 1038]], '#b7b266'); g.save(); poly([[648, 890], [776, 888], [780, 1034], [646, 1038]]); g.clip(); for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#a3bd58' : '#98b551'; g.fillRect(640, 888 + i * 15, 150, 15) } g.restore()
+  fill([[648, 890], [776, 888], [780, 1034], [646, 1038]], '#c4a677'); g.save(); poly([[648, 890], [776, 888], [780, 1034], [646, 1038]]); g.clip(); for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#cfae7c' : '#c8a673'; g.fillRect(640, 888 + i * 15, 150, 15) } g.restore()
   g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(668, 903, 86, 122); g.beginPath(); g.moveTo(668, 964); g.lineTo(754, 964); g.stroke(); g.beginPath(); g.arc(711, 964, 13, 0, 7); g.stroke(); g.strokeRect(690, 903, 42, 18); g.strokeRect(690, 1007, 42, 18)
   // Cricket ground
   g.beginPath(); g.ellipse(894, 1005, 97, 101, 0, 0, 7); g.fillStyle = '#c4a873'; g.fill()
@@ -126,10 +148,10 @@ export function paintGround() {
   for (const x of [1036, 1060]) { for (const y of [837, 853, 869]) { g.fillStyle = '#f5c344'; g.beginPath(); g.arc(x + 9.5, y, 3.4, 0, 7); g.fill() } g.strokeRect(x + 2, 836, 15, 34) }
   marks()
   // lake banks
-  for (const w of water) { poly(w.pts); g.strokeStyle = '#c3ad7c'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#5d8a62'; g.fill() }
+  for (const w of water) if (w.dry) { fill(w.pts, '#aaa59b'); poly(w.pts); g.strokeStyle = '#d8cdb6'; g.lineWidth = 2.4; g.stroke(); g.save(); g.filter = 'blur(3px)'; fill([[590, 1092], [606, 1092], [608, 1110], [592, 1110]], '#4c4d44'); g.restore() } else { poly(w.pts); g.strokeStyle = '#c3ad7c'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#5d8a62'; g.fill() }
   fill([[244, 1185], [366, 1138], [374, 1150], [262, 1198]], '#bfae8c')
   // steep ground shows soil and rock
-  { const q = 4; for (let y = 120; y < 1300; y += q) for (let x = -40; x < 1240; x += q) { const sl = Math.hypot(H(x + 5, y) - H(x - 5, y), H(x, y + 5) - H(x, y - 5)) / 10; if (sl < .22 || onRoad(x, y) || (x > 664 && x < 1030 && y > 440 && y < 716) || (x > 325 && x < 770 && y > 330 && (y < 610 || x > 480 && y < 775))) continue; const a = Math.min(.5, (sl - .22) * 1.1) * (.35 + rnd() * .8); g.fillStyle = `rgba(${rnd() > .4 ? '164,126,78' : '122,104,72'},${a})`; g.beginPath(); g.ellipse(x + rnd() * 4, y + rnd() * 4, 2.5 + rnd() * 3.5, 1.6 + rnd() * 2, rnd() * 3, 0, 7); g.fill() } }
+  { const q = 4; for (let y = 120; y < 1300; y += q) for (let x = -40; x < 1240; x += q) { const sl = Math.hypot(H(x + 5, y) - H(x - 5, y), H(x, y + 5) - H(x, y - 5)) / 10; if (sl < .22 || onRoad(x, y) || (x > 664 && x < 1030 && y > 440 && y < 716) || (x > 885 && x < 1045 && y > 312 && y < 450) || (x > 325 && x < 770 && y > 330 && (y < 610 || x > 480 && y < 775))) continue; const a = Math.min(.5, (sl - .22) * 1.1) * (.35 + rnd() * .8); g.fillStyle = `rgba(${rnd() > .4 ? '164,126,78' : '122,104,72'},${a})`; g.beginPath(); g.ellipse(x + rnd() * 4, y + rnd() * 4, 2.5 + rnd() * 3.5, 1.6 + rnd() * 2, rnd() * 3, 0, 7); g.fill() } }
   // fine grain
   const n = document.createElement('canvas'); n.width = n.height = 512; const ng = n.getContext('2d'); const d = ng.createImageData(512, 512); for (let i = 0; i < d.data.length; i += 4) { const v = rnd() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 20 } ng.putImageData(d, 0, 0)
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, RES, RES)
@@ -153,10 +175,15 @@ export function paintGround() {
     for (const [a, b] of [[[555, 262], [600, 200]], [[565, 268], [610, 206]], [[340, 160], [405, 92]]]) { const p = P([a, b]); g.beginPath(); g.moveTo(...p[0]); g.lineTo(...p[1]); g.strokeStyle = '#efe9dc'; g.lineWidth = .8; g.stroke() }
     // dry land between the girls' and boys' hostels
     for (const p of dry) { g.save(); g.filter = 'blur(5px)'; fill(p, '#c8ab7d'); g.restore(); g.save(); poly(p); g.clip(); const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0; for (let i = 0; i < w * h / 42; i++) { g.fillStyle = ['rgba(154,118,76,.2)', 'rgba(232,208,164,.26)', 'rgba(140,138,82,.2)', 'rgba(120,92,60,.13)'][rnd() * 4 | 0]; g.beginPath(); g.ellipse(x0 + rnd() * w, y0 + rnd() * h, 1.5 + rnd() * 7, 1 + rnd() * 4, rnd() * 3, 0, 7); g.fill() } g.restore() }
-    g.save(); g.filter = 'blur(7px)'; fill([[676, 574], [734, 568], [764, 590], [790, 620], [798, 700], [740, 706], [676, 700]], '#957a56'); fill([[910, 612], [944, 616], [940, 640], [912, 636]], '#c9c3b6'); fill([[884, 458], [914, 458], [914, 516], [884, 514]], '#aaa49a'); g.restore()
+    g.save(); g.filter = 'blur(7px)'; fill([[676, 574], [734, 568], [764, 590], [790, 620], [798, 700], [740, 706], [676, 700]], '#bb9c6e'); fill([[910, 612], [944, 616], [940, 640], [912, 636]], '#c9c3b6'); fill([[884, 458], [914, 458], [914, 516], [884, 514]], '#aaa49a'); g.restore()
     g.lineWidth = 3; g.strokeStyle = '#dcc498'; line([[684, 632], [690, 660], [708, 678], [722, 694], [746, 700]]); g.stroke(); line([[833, 598], [832, 630], [838, 660], [860, 690], [872, 712]]); g.stroke()
+    // berry farm: grass surround, raked soil, straight planting beds; stationery courtyard paving
+    { const grow = (p, d) => { const cx = 938, cy = 390; return p.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy); return [cx + (x - cx) * (l + d) / l, cy + (y - cy) * (l + d) / l] }) }
+      fill([[898, 350], [926, 336], [946, 333], [960, 348], [967, 374], [974, 440], [898, 441]], '#79b048'); fill(grow(berry, 1), '#d8cdb6'); fill(berry, '#a8794e'); g.save(); poly(berry); g.clip(); for (let i = -4; i < 14; i++) { g.beginPath(); g.moveTo(902 + i * 5.4, 336); g.lineTo(913 + i * 5.4, 434); g.strokeStyle = '#8a5d3a'; g.lineWidth = 2.9; g.stroke(); g.strokeStyle = '#6fa544'; g.lineWidth = 1.5; g.stroke() } g.restore()
+      fill([[973, 350], [1012, 346], [1022, 366], [1024, 396], [984, 400], [977, 380]], '#86b255'); pave([[974, 359], [986, 357], [987, 363], [994, 364], [1012.5, 361.4], [1016.5, 377.5], [981, 386], [976, 372]], '#d9c9ab', '#c2b08e', 4); g.beginPath(); g.moveTo(978, 377); g.lineTo(1014.4, 369); g.strokeStyle = '#cf9a84'; g.lineWidth = 2.2; g.stroke() }
     // crop beds south of the road: white mulch rows, then green rows
     g.save(); poly([[790, 465], [882, 467], [880, 512], [790, 508]]); g.clip(); fill([[790, 465], [882, 467], [880, 512], [790, 508]], '#8b6245'); for (let i = 0; i < 17; i++) { g.beginPath(); g.moveTo(786, 466 + i * 2.7); g.lineTo(886, 468.5 + i * 2.7); g.strokeStyle = i < 8 ? '#a87a57' : '#5f9440'; g.lineWidth = 1.5; g.stroke() } g.restore()
+    lawn([[513, 826], [545, 828], [545, 851], [513, 850]]); fill([[606, 610], [620, 603], [638, 624], [643, 655], [634, 662], [620, 640]], '#7fae48'); fill([low(-10, -1), low(27, -1), low(27, 24), low(-10, 24)], '#86b04c')
     for (const fc of foodCourts) pave(fc.pts, '#e3cdae', '#bfa27c', 3)
     lawn([[582, 826], [624, 832], [626, 852], [583, 852]])
     // boys' hostels: dusty service yard, and the walled scrap yard to the west
@@ -165,11 +192,11 @@ export function paintGround() {
     // land under construction
     for (const st of sites) { g.save(); g.filter = 'blur(3px)'; fill(st.pts, '#c49a6c'); g.restore(); g.save(); poly(st.pts); g.clip(); const xs = st.pts.map(q => q[0]), ys = st.pts.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0; for (let i = 0; i < w * h / 60; i++) { g.fillStyle = ['rgba(150,104,64,.22)', 'rgba(226,192,150,.25)', 'rgba(120,86,54,.16)', 'rgba(140,150,80,.14)'][rnd() * 4 | 0]; g.beginPath(); g.ellipse(x0 + rnd() * w, y0 + rnd() * h, 2 + rnd() * 9, 1 + rnd() * 4, rnd() * 3, 0, 7); g.fill() } g.strokeStyle = 'rgba(120,82,48,.35)'; g.lineWidth = 1.1; for (let i = 0; i < w * h / 9000 + 1; i++) { let x = x0 + rnd() * w, y = y0 + rnd() * h, a = rnd() * 6; for (const o of [0, 3]) { g.beginPath(); for (let t = 0; t < 14; t++) { const xx = x + Math.cos(a + t * .08) * t * 7, yy = y + Math.sin(a + t * .08) * t * 7 + o; t ? g.lineTo(xx, yy) : g.moveTo(xx, yy) } g.stroke() } } g.restore() }
     // second round ground taking shape in the south-east (seen in the December 2026 satellite pass)
-    g.beginPath(); g.ellipse(1100, 1024, 70, 72, 0, 0, 7); g.fillStyle = '#b98f60'; g.fill(); g.beginPath(); g.ellipse(1100, 1024, 62, 64, 0, 0, 7); g.fillStyle = '#8fae58'; g.fill(); g.save(); g.clip(); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(170,135,85,.3)'; g.beginPath(); g.ellipse(1040 + rnd() * 120, 960 + rnd() * 128, 3 + rnd() * 8, 2 + rnd() * 4, 0, 0, 7); g.fill() } g.restore(); rect(1096, 1008, 9, 32, '#c9ab77')
+    g.beginPath(); g.ellipse(1107, 1019, 87, 90, 0, 0, 7); g.fillStyle = '#b98f60'; g.fill(); g.beginPath(); g.ellipse(1107, 1019, 80, 83, 0, 0, 7); g.fillStyle = '#8fae58'; g.fill(); g.save(); g.clip(); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(170,135,85,.3)'; g.beginPath(); g.ellipse(1030 + rnd() * 154, 938 + rnd() * 162, 3 + rnd() * 10, 2 + rnd() * 5, 0, 0, 7); g.fill() } g.restore(); rect(1103, 1003, 9, 32, '#c9ab77')
     // clay and practice courts east of the main courts
     rect(1112, 796, 50, 32, '#a8967a'); rect(1118, 832, 42, 22, '#c8683c'); g.strokeStyle = '#fff'; g.lineWidth = .6; g.strokeRect(1123, 835, 32, 16); g.beginPath(); g.moveTo(1139, 835); g.lineTo(1139, 851); g.stroke()
     // stadium stand base
-    fill(sector(894, 1005, 101, 124, -34, 32, 20), '#cfc7b6')
+    fill(sector(894, 1005, 101, 118, 4, 36, 20), '#cfc7b6')
     // two-wheeler bays between the grounds
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = .4; for (let i = 0; i < 20; i++) { g.beginPath(); g.moveTo(791, 897 + i * 2.7); g.lineTo(798, 897 + i * 2.7); g.stroke() }
   }
@@ -182,6 +209,9 @@ export function paintGround() {
   }
 }
 const near = [...roads.map(r => [r[0], r[1] / 2 + 3]), ...paths.map(p => [p, 3.4])].flatMap(([l, r]) => l.slice(1).flatMap((b, i) => { const a = l[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); return Array.from({ length: n + 1 }, (_, t) => [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n, r]) }))
+const nearLine = (l, [x, y]) => { let m = 1e9; for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [d, e] = l[i], n = (d - a) ** 2 + (e - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a) * (d - a) + (y - b) * (e - b)) / n)); m = Math.min(m, Math.hypot(x - a - t * (d - a), y - b - t * (e - b))) } return m }
+/** Is this spot on a road or path other than road number `skip`? */
+export const onWay = (x, y, skip, extra = 1) => roads.some((r, i) => i !== skip && nearLine(curve(r[0]), [x, y]) < r[1] / 2 + extra) || paths.some(p => nearLine(p, [x, y]) < 2.2 + extra)
 // Low-res mask of places where trees must not stand
 export function paintMask(buildings) {
   const M = 1100, m = document.createElement('canvas'); m.width = m.height = M; const g = m.getContext('2d', { willReadFrequently: true }); const q = M / S
@@ -193,9 +223,9 @@ export function paintMask(buildings) {
   ln(trunk, 40); poly([[698, 40], [746, 20], [762, 132], [738, 134], [704, 100]]); g.fill(); poly([[618, 148], [645, 128], [700, 108], [740, 106], [740, 136], [700, 142], [664, 162], [642, 192], [618, 192]]); g.fill(); for (const [p, w] of roads) ln(p, w + 7); for (const p of paths) ln(p, 7)
   for (const [f] of fields) { poly(f); g.fill() }
   g.beginPath(); g.ellipse(894, 1005, 102, 106, 0, 0, 7); g.fill(); g.fillRect(645, 885, 136, 155); g.fillRect(1026, 752, 84, 126)
-  poly(convo); g.fill(); g.lineWidth = 6; g.stroke(); for (const [x, y] of [[236, 590], [228, 604], [238, 676], [230, 690]]) { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill() } // keep the pit warning boards in view
+  poly(convo); g.fill(); g.lineWidth = 6; g.stroke(); for (const [x, y] of [[236, 590], [228, 604], [238, 676], [230, 690]]) { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill() } poly([[494, 888], [556, 888], [552, 916], [488, 916]]); g.fill(); // keep the pit warning boards and the SIEM food court in view
   poly([[326, 752], [350, 752], [346, 782], [328, 782]]); g.fill(); g.fillRect(146, 664, 82, 48)
-  poly(sector(529, 562, 0, 92, 20, 215, 40)); g.fill(); poly([[408, 440], [524, 436], [526, 540], [408, 540]]); g.fill(); poly([[420, 430], [456, 394], [500, 398], [540, 470], [540, 536], [500, 480], [420, 470]]); g.fill(); poly([[348, 452], [398, 398], [428, 426], [384, 482], [348, 474]]); g.fill(); g.beginPath(); g.arc(600, 507, 34, 0, 7); g.fill(); for (const p of elephantPark) { poly(p); g.fill(); g.lineWidth = 5; g.stroke() } poly([[622, 732], [638, 730], [640, 746], [622, 748]]); g.fill(); g.beginPath(); g.arc(634, 701, 19, 0, 7); g.fill(); g.fillRect(682, 722, 86, 112); g.fillRect(832, 714, 98, 154); poly([[640, 506], [672, 498], [692, 516], [704, 550], [682, 556], [652, 546]]); g.fill(); for (const [x, y] of Object.values(statues)) { g.beginPath(); g.arc(x - 3, y + 7, 15, 0, 7); g.fill() } g.beginPath(); g.arc(332, 390, 24, 0, 7); g.fill(); poly(pit); g.fill(); g.lineWidth = 10; g.stroke(); for (const t of sites) { poly(t.pts); g.fill() } for (const t of foodCourts) { poly(t.pts); g.fill(); g.lineWidth = 5; g.stroke() } poly(sector(894, 1005, 100, 128, -36, 34, 20)); g.fill(); poly([[826, 258], [900, 306], [910, 340], [900, 366], [872, 366], [864, 330], [822, 326]]); g.fill(); poly([[758, 314], [840, 320], [842, 340], [758, 346]]); g.fill(); g.fillRect(1108, 752, 56, 124); poly([[232, 250], [300, 220], [312, 320], [262, 350], [240, 340]]); g.fill(); poly([[505, 824], [632, 826], [632, 856], [505, 858]]); g.fill(); g.beginPath(); g.arc(636, 702, 20, 0, 7); g.fill(); g.beginPath(); g.arc(735, 217, 38, 0, 7); g.fill(); g.beginPath(); g.arc(676, 336, 40, 0, 7); g.fill()
+  poly(sector(529, 562, 0, 92, 20, 215, 40)); g.fill(); poly([[408, 440], [524, 436], [526, 540], [408, 540]]); g.fill(); poly([[420, 430], [456, 394], [500, 398], [540, 470], [540, 536], [500, 480], [420, 470]]); g.fill(); poly([[348, 452], [398, 398], [428, 426], [384, 482], [348, 474]]); g.fill(); g.beginPath(); g.arc(600, 507, 34, 0, 7); g.fill(); poly(canteenPark); g.fill(); g.lineWidth = 5; g.stroke(); poly([low(-7, -2), low(29, -2), low(29, 26), low(-7, 26)]); g.fill(); poly([[512, 824], [548, 826], [548, 854], [510, 852]]); g.fill(); poly([[902, 348], [926, 336], [947, 334], [962, 348], [974, 436], [902, 438]]); g.fill(); poly([[974, 346], [1016, 344], [1026, 398], [980, 402]]); g.fill(); for (const p of elephantPark) { poly(p); g.fill(); g.lineWidth = 5; g.stroke() } poly([[622, 732], [638, 730], [640, 746], [622, 748]]); g.fill(); g.beginPath(); g.arc(634, 701, 19, 0, 7); g.fill(); g.fillRect(682, 722, 86, 112); g.fillRect(832, 714, 98, 154); poly([[640, 506], [672, 498], [692, 516], [704, 550], [682, 556], [652, 546]]); g.fill(); for (const [x, y] of Object.values(statues)) { g.beginPath(); g.arc(x - 3, y + 7, 15, 0, 7); g.fill() } g.beginPath(); g.arc(333, 372, 21, 0, 7); g.fill(); poly(pit); g.fill(); g.lineWidth = 10; g.stroke(); for (const t of sites) { poly(t.pts); g.fill() } for (const t of foodCourts) { poly(t.pts); g.fill(); g.lineWidth = 5; g.stroke() } poly(sector(894, 1005, 100, 126, 2, 38, 20)); g.fill(); poly([[826, 258], [900, 306], [910, 340], [900, 366], [872, 366], [864, 330], [822, 326]]); g.fill(); poly([[758, 314], [840, 320], [842, 340], [758, 346]]); g.fill(); g.fillRect(1108, 752, 56, 124); poly([[232, 250], [300, 220], [312, 320], [262, 350], [240, 340]]); g.fill(); poly([[505, 824], [632, 826], [632, 856], [505, 858]]); g.fill(); g.beginPath(); g.arc(636, 702, 20, 0, 7); g.fill(); g.beginPath(); g.arc(735, 217, 38, 0, 7); g.fill(); g.beginPath(); g.arc(676, 336, 40, 0, 7); g.fill()
   poly([[238, 252], [290, 235], [308, 318], [262, 340], [246, 335]]); g.fill(); poly([[350, 445], [385, 398], [412, 418], [375, 472], [348, 465]]); g.fill(); g.fillRect(756, 390, 22, 55); poly([[760, 238], [800, 256], [828, 252], [832, 328], [806, 330], [802, 284], [774, 272], [778, 334], [782, 392], [762, 392]]); g.fill(); poly([[566, 366], [640, 340], [644, 372], [618, 418], [566, 416]]); g.fill(); poly([[618, 262], [636, 284], [668, 262], [712, 250], [712, 330], [680, 376], [672, 422], [650, 420], [646, 340]]); g.fill(); g.beginPath(); g.arc(735, 217, 44, 0, 7); g.fill()
   const d = g.getImageData(0, 0, M, M).data
   return (x, y) => { const i = ((y - Y0) * q | 0) * M + ((x - X0) * q | 0); return d[i * 4 + 3] > 40 }

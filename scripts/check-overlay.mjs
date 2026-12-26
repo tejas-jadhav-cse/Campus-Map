@@ -1,0 +1,19 @@
+// Lays the model's roads, paths and buildings over a satellite picture so mismatches show.
+// node scripts/check-overlay.mjs picture.jpg out.jpg x0 y0 x1 y1 [more: out x0 y0 x1 y1]   (box in grid units)
+import sharp from 'sharp'; import { roads, paths, buildings, water, statues, sites, wall } from './scene/geometry.js'
+// picture pixel <-> grid position, from corners that are easy to see in both
+const CP = [[1163, 486, 781, 747], [1199, 580, 826, 856], [1345, 477, 994, 738], [1345, 585, 992, 860], [735, 582.7, 275.75, 865.5], [913.3, 596, 483.8, 878.3], [680, 576.7, 209.6, 858.5], [1070, 210, 670.8, 419], [1213.6, 175.5, 839.4, 380.4], [1176, 297.7, 797, 521], [1327, 345, 973, 580]]
+const solve = (rows, v) => { const A = [0, 1, 2].map(i => [0, 1, 2].map(j => rows.reduce((s, r) => s + r[i] * r[j], 0))), b = [0, 1, 2].map(i => rows.reduce((s, r, k) => s + r[i] * v[k], 0)); for (let i = 0; i < 3; i++) { for (let k = 0; k < 3; k++) if (k !== i) { const f = A[k][i] / A[i][i]; for (let j = 0; j < 3; j++) A[k][j] -= f * A[i][j]; b[k] -= f * b[i] } } return b.map((x, i) => x / A[i][i]) }
+const R = CP.map(c => [c[2], c[3], 1]), ax = solve(R, CP.map(c => c[0])), ay = solve(R, CP.map(c => c[1])), P = ([x, y]) => [ax[0] * x + ax[1] * y + ax[2], ay[0] * x + ay[1] * y + ay[2]]
+console.log('fit error (grid units):', CP.map(c => { const p = P([c[2], c[3]]); return (Math.hypot(p[0] - c[0], p[1] - c[1]) / .86).toFixed(1) }).join(' '))
+const [src, ...r] = process.argv.slice(2)
+for (let k = 0; k + 4 < r.length; k += 5) {
+  const [out, x0, y0, x1, y1] = [r[k], ...r.slice(k + 1, k + 5).map(Number)], a = P([x0, y0]), b = P([x1, y1]), L = Math.max(0, Math.round(a[0])), T = Math.max(0, Math.round(a[1])), W = Math.round(b[0]) - L, H = Math.min(869, Math.round(b[1])) - T, z = 1500 / Math.max(W, H)
+  const q = p => { const c = P(p); return [(c[0] - L) * z, (c[1] - T) * z] }, d = l => l.map((p, i) => (i ? 'L' : 'M') + q(p).map(v => v.toFixed(1)).join(' ')).join(''), u = .86 * z
+  let g = ''; for (let x = Math.ceil(x0 / 20) * 20; x < x1; x += 20) { const [A, B] = [q([x, y0]), q([x, y1])]; g += `<path d="M${A}L${B}" stroke="#fff3"/><text x="${A[0] + 2}" y="13" font-size="13" fill="#ff0">${x}</text>` } for (let y = Math.ceil(y0 / 20) * 20; y < y1; y += 20) { const [A, B] = [q([x0, y]), q([x1, y])]; g += `<path d="M${A}L${B}" stroke="#fff3"/><text x="2" y="${A[1] - 2}" font-size="13" fill="#ff0">${y}</text>` }
+  for (const [l, w] of roads) g += `<path d="${d(l)}" fill="none" stroke="#00e5ff" stroke-opacity="${process.env.THIN ? 0 : .28}" stroke-width="${w * u}" stroke-linejoin="round"/><path d="${d(l)}" fill="none" stroke="#00e5ff" stroke-width="1.8"/>${l.map((p) => `<circle cx="${q(p)[0]}" cy="${q(p)[1]}" r="3" fill="#00e5ff"/>`).join("")}`
+  for (const l of paths) g += `<path d="${d(l)}" fill="none" stroke="#ff4dff" stroke-width="1.6"/>`
+  for (const b2 of buildings) g += `<path d="${d(b2.pts)}Z" fill="none" stroke="#ff2a2a" stroke-width="2"/>`; for (const w of water) g += `<path d="${d(w.pts)}Z" fill="none" stroke="#3b7bff" stroke-width="2"/>`; for (const s of sites) g += `<path d="${d(s.pts)}Z" fill="none" stroke="#ffa800" stroke-width="1.6" stroke-dasharray="6 4"/>`; for (const w of wall) g += `<path d="${d(w)}" fill="none" stroke="#7dff5a" stroke-width="1.6" stroke-dasharray="3 3"/>`
+  for (const [n, p] of Object.entries(statues)) { const c = q(p); g += `<circle cx="${c[0]}" cy="${c[1]}" r="4" fill="#ff0"/><text x="${c[0] + 6}" y="${c[1]}" font-size="12" fill="#ff0">${n}</text>` }
+  const w2 = Math.round(W * z), h2 = Math.round(H * z); await sharp(src).extract({ left: L, top: T, width: W, height: H }).resize(w2, h2, { kernel: 'lanczos3', fit: 'fill' }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w2}" height="${h2}">${g}</svg>`) }]).jpeg({ quality: 88 }).toFile(out)
+}
