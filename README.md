@@ -26,7 +26,7 @@ Places with `"confirmed":false` show as dashed dummy pins and offer no walking r
 3. Remove `"confirmed":false`.
 
 ## Opening animation
-`src/ui/Intro.tsx` shows `public/simba.gif` and the credit while the map loads, then the clouds part and the camera comes down. The clouds in `public/sky/` are drawn by `node scripts/render-clouds.mjs`. A tap skips it, and `hold` in `src/App.tsx` is how many seconds it stays. Phones set to reduced motion go straight to the map.
+`src/ui/Intro.tsx` shows `public/simba.gif` and the credit while the map loads, then the camera flies through the clouds, along the highway, and lands at University Gate (first visit) or over the campus. The land fills the whole map picture, and the map can never be moved past its edge (`limits` and `inside` in `src/ui/MapView.tsx`). The clouds in `public/sky/` are drawn by `node scripts/render-clouds.mjs`. A tap skips it, and `hold` in `src/App.tsx` is how many seconds it stays. Phones set to reduced motion go straight to the map.
 
 ## QR signs
 Open `/?posters` **on the live website** and print. Scanning one opens the map from that gate or venue.
@@ -42,6 +42,8 @@ Buildings, roads and trees are described in `scripts/scene/`. `npm run render` r
 `node scripts/check-routes.mjs` checks that every place can be reached on foot, that no road has a gap, and that no road runs through a building.
 `node scripts/check-overlay.mjs` draws the roads and buildings over a satellite picture, to find mismatches.
 `node scripts/render-map.mjs top x0 y0 x1 y1` draws part of the campus from straight above.
+
+On phones, `src/ui/Sheet.tsx` is the panel that follows the finger and `src/lib/back.ts` makes the Back button close one thing at a time.
 
 `node scripts/place-pictures.mjs` cuts the small picture of every place (`public/places/`) out of the finished campus picture. Run it after a new render or after moving a place. The colours are the first line of `src/style.css`.
 

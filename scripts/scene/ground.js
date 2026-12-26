@@ -230,3 +230,29 @@ export function paintMask(buildings) {
   const d = g.getImageData(0, 0, M, M).data
   return (x, y) => { const i = ((y - Y0) * q | 0) * M + ((x - X0) * q | 0); return d[i * 4 + 3] > 40 }
 }
+
+// ---------- countryside around the detailed land, seen only near the edges of the picture ----------
+export const FX = -760, FY = -1040, FS = 3060
+const inner = (x, y, m = 0) => x > X0 - m && y > Y0 - m && x < X0 + S + m && y < Y0 + S + m
+const rand = s => () => (s = (s * 16807) % 2147483647) / 2147483647
+/** Field corners, laid out along the highway */
+export const farFields = (() => {
+  const r = rand(91), out = [], a = -.31, C = Math.cos(a), D = Math.sin(a), cols = ['#86a84f', '#79a648', '#5fa345', '#9aa35a', '#a89a62', '#6d9c4a', '#93b058', '#8d7a4c']
+  for (let v = -1900; v < 2600; v += 178) for (let q = -1500; q < 3000; ) { const w = 130 + r() * 190, h = 128 + r() * 30, keep = r() < .62, c = cols[r() * cols.length | 0], j = () => (r() - .5) * 16
+    const p = [[q, v], [q + w, v], [q + w, v + h], [q, v + h]].map(([s, t]) => [s * C - t * D + 400 + j(), s * D + t * C + j()]); q += w + 16
+    if (keep && !p.some(([x, y]) => inner(x, y, 6)) && !p.some(([x, y]) => curve(trunk).some(([X, Y]) => Math.hypot(X - x, Y - y) < 62))) out.push([p, c]) }
+  return out })()
+export function paintFar() {
+  const c = document.createElement('canvas'), R = 6144; c.width = c.height = R; const g = c.getContext('2d'), r = rand(37), q = R / FS; g.scale(q, q); g.translate(-FX, -FY)
+  g.fillStyle = '#84a45a'; g.fillRect(FX, FY, FS, FS)
+  const blot = (n, r0, r1, cols, a) => { for (let i = 0; i < n; i++) { const x = FX + r() * FS, y = FY + r() * FS, z = r0 + r() * (r1 - r0), G = g.createRadialGradient(x, y, 0, x, y, z), k = cols[r() * cols.length | 0]; G.addColorStop(0, k + a); G.addColorStop(1, k + '00'); g.fillStyle = G; g.fillRect(x - z, y - z, 2 * z, 2 * z) } }
+  blot(960, 30, 130, ['#97ad62', '#719a4e', '#a6ad6c', '#6b9450', '#b8ab74'], '77'); blot(9600, 4, 18, ['#99b265', '#638f49', '#a9b270', '#5b8847'], '66')
+  const poly = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() }
+  for (const [p, k] of farFields) { poly(p); g.fillStyle = k; g.fill(); g.save(); g.clip(); const [a, b] = r() < .5 ? [p[0], p[1]] : [p[0], p[3]], cx = (p[0][0] + p[2][0]) / 2, cy = (p[0][1] + p[2][1]) / 2; g.translate(cx, cy); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); for (let y = -220; y < 220; y += 4.4) { g.fillStyle = 'rgba(40,60,10,.17)'; g.fillRect(-260, y, 520, 1.9); g.fillStyle = 'rgba(255,255,200,.10)'; g.fillRect(-260, y + 2.2, 520, 1.1) } g.restore(); poly(p); g.strokeStyle = 'rgba(120,95,50,.5)'; g.lineWidth = 1.6; g.stroke() }
+  const line = (p, col, w) => { g.beginPath(); curve(p).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = col; g.lineWidth = w; g.stroke() }
+  g.lineJoin = 'round'; line(trunk, '#cfc6af', 34); line(trunk, '#8f9092', 29); g.setLineDash([9, 9]); for (const o of [-7.2, 7.2]) line(trunk.map(([x, y]) => [x + o * .32, y + o * .95]), '#fff', .9); g.setLineDash([]); line(trunk, '#d9d2be', 3); line(trunk, '#6f9a45', 1.7)
+  return c
+}
+/** Trees beyond the detailed land: [x, y, size] */
+export const farTrees = (() => { const r = rand(53), out = [], T = curve(trunk), inP = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [d, e] = p[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c } return c }
+  for (let i = 0; i < 15000 && out.length < 3000; i++) { const x = FX + r() * FS, y = FY + r() * FS; if (inner(x, y, 2) || T.some(([a, b]) => Math.hypot(a - x, b - y) < 26)) continue; const k = Math.sin(x / 61) * Math.cos(y / 53) + Math.sin(x / 23 + y / 31) * .5; if (!(k > .35 || r() < .1) || (farFields.some(([p]) => inP(p, x, y)) && r() < .97)) continue; out.push([x, y, .8 + r() * .8]) } return out })()

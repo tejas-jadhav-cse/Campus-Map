@@ -1,9 +1,9 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef, type ReactNode } from 'react'
 import { VIEW, grid, project, unproject, ungrid, type LL, type Place, type Route } from '../lib/geo'
 
-export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][]) => void; zoom: (k: number) => void; whole: () => void; home: () => void; dive: (ms: number) => void }
+export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][], room?: number) => void; zoom: (k: number) => void; whole: () => void; home: (ms?: number) => void; prepare: () => void; dive: (ms: number, to?: Place) => void }
 type Pin = { p: Place; label: string; node: ReactNode; big?: boolean }
-type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; pad: { top: number; bottom: number; left: number } }
+type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; pad: { top: number; bottom: number; left: number }; hide: { left: number; bottom: number } }
 
 const BASE = import.meta.env.BASE_URL
 const N = VIEW.W / VIEW.tile
@@ -13,52 +13,72 @@ const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export default forwardRef<MapApi, Props>(function MapView(props, ref) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null)
   const P = useRef(props); P.current = props
-  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[]; fall?: boolean }, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false })
-  const touch = () => { S.current.dirty = true }
+  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, gx: 0, gy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[]; c?: number[]; soft?: boolean }, born: new Map<string, number>(), px: 0, py: 0, pz: 0, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false, light: false })
+  const wake = useRef(() => {}), resize = useRef(() => {})
+  const touch = () => { S.current.dirty = true; wake.current() }
 
   // x, y: picture position (0..1) at the screen centre. z: picture width in css px.
-  const limits = () => { const s = S.current; const min = Math.min(s.w * 1.08, (s.h - P.current.pad.top * .5) * 1.15); return [min, Math.max(min * 2, 6200)] }
-  const clamp = () => { const s = S.current, [a, b] = limits(); s.z = Math.min(b, Math.max(a, s.z)); s.x = Math.min(.96, Math.max(.04, s.x)); s.y = Math.min(.96, Math.max(.04, s.y)) }
-  const animate = (x: number, y: number, z: number, d = 650) => { const s = S.current, [a, b] = limits(); z = Math.min(b, Math.max(a, z)); s.vx = s.vy = 0; if (reduce()) { s.x = x; s.y = y; s.z = z; s.lab = 0; touch(); return } s.anim = { t: performance.now(), d, a: [s.x, s.y, Math.log(s.z)], b: [x, y, Math.log(z)] }; touch() }
+  // The land always fills the screen: the view can never go past the edge of the picture.
+  // hide: parts of the screen under a panel, where the edge may be, because nobody can see it there.
+  const limits = () => { const s = S.current, { left, bottom } = P.current.hide, min = Math.max(s.w - left, s.h - bottom); return [min, Math.max(min * 2, 6200)] }
+  const inside = (x: number, y: number, z: number) => { const s = S.current, { left, bottom } = P.current.hide, a = s.w / 2 / z, b = s.h / 2 / z; return [Math.min(1 - a, Math.max(a - left / z, x)), Math.min(1 - b + bottom / z, Math.max(b, y))] }
+  const clamp = () => { const s = S.current, [a, b] = limits(); s.z = Math.min(b, Math.max(a, s.z)); const [x, y] = inside(s.x, s.y, s.z); if (x !== s.x) s.vx = 0; if (y !== s.y) s.vy = 0; s.x = x; s.y = y }
+  const animate = (x: number, y: number, z: number, d = 650, soft = false) => { const s = S.current, [a, b] = limits(); z = Math.min(b, Math.max(a, z)); [x, y] = inside(x, y, z); s.vx = s.vy = 0; if (reduce()) { s.x = x; s.y = y; s.z = z; s.lab = 0; touch(); return } s.anim = { t: performance.now(), d, soft, a: [s.x, s.y, Math.log(s.z)], b: [x, y, Math.log(z)] }; touch() }
   const centre = (u: number, w: number, z: number) => { const { pad } = P.current; return [u - pad.left / 2 / z, w - (pad.top - pad.bottom) / 2 / z] as const }
   const fitBox = (pts: number[][], m = 1.25, max = 2600) => { const s = S.current, { pad } = P.current; const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); const W = Math.max(.03, Math.max(...xs) - Math.min(...xs)), H = Math.max(.03, Math.max(...ys) - Math.min(...ys)); const z = Math.min(max, (s.w - pad.left) / W / m, (s.h - pad.top - pad.bottom) / H / m); const c = centre((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2, z); return [c[0], c[1], z] as const }
   /** The event diagonal: from the dam and Y Building up to S Building and University Gate */
   const homeView = () => fitBox([project(40, 850), project(746, 84, 62), project(200, 1100), project(810, 420)], 1.03)
   useImperativeHandle(ref, () => ({
     flyTo: (p, o = {}) => { const g = grid(p), q = project(g[0], g[1], o.h ?? 0), z = Math.max(S.current.z, o.zoom ?? 1700), c = centre(q[0], q[1], z); animate(c[0], c[1], z) },
-    fit: pts => animate(...fitBox(pts.map(p => project(p[0], p[1])))),
+    fit: (pts, room) => animate(...fitBox(pts.map(p => project(p[0], p[1])), room)),
     zoom: k => { const s = S.current; animate(s.x, s.y, s.z * k, 260) },
     whole: () => animate(.5, .5, limits()[0]),
-    home: () => animate(...homeView()),
-    // the opening: fall from high above to the usual view, tilting from looking down to the picture's own angle
-    dive: ms => { const s = S.current, [x, y, z] = homeView(); if (!ms || reduce()) { animate(x, y, z); return }
-      s.vx = s.vy = 0; s.anim = { t: performance.now(), d: ms, a: [.5, .5, Math.log(limits()[0] * .5)], b: [x, y, Math.log(z)], fall: true }; touch()
-      cv.current!.animate([{ transform: 'perspective(1000px) rotateX(46deg) scale(1.5)' }, { transform: 'perspective(1000px) rotateX(0deg) scale(1)' }], { duration: ms, easing: 'cubic-bezier(.45,.05,.2,1)' }) },
+    home: ms => { const [x, y, z] = homeView(); animate(x, y, z, ms, !!ms) },
+    // the opening: wait over the countryside by the highway, then fly along it to the campus
+    prepare: () => { const s = S.current; if (reduce()) return; s.light = true; resize.current(); s.x = .66; s.y = .1; s.z = Math.max(limits()[0] * 1.5, 1500); clamp(); touch() },
+    dive: (ms, to) => { const s = S.current; let [x, y, z]: readonly number[] = homeView(); if (to) { const g = grid(to), q = project(g[0], g[1], to.h / 2); z = Math.max(limits()[0] * 1.15, 1900); [x, y] = centre(q[0], q[1], z) }
+      if (!ms || reduce()) { animate(x, y, z, 1); return }
+      z = Math.min(limits()[1], Math.max(limits()[0], z)); [x, y] = inside(x, y, z)
+      s.vx = s.vy = 0; s.anim = { t: performance.now(), d: ms, soft: true, a: [s.x, s.y, Math.log(s.z)], b: [x, y, Math.log(z)], c: [(s.x + x) / 2 + .02, Math.min(s.y, y) - .02] }; touch()
+      // the camera looks ahead while flying and settles at the picture's own angle
+      cv.current!.animate([{ transform: 'perspective(900px) rotateX(30deg) scale(1.62)' }, { transform: 'perspective(900px) rotateX(0deg) scale(1)' }], { duration: ms, easing: 'cubic-bezier(.5,0,.15,1)' }) },
   }), [])
 
   useEffect(() => {
     const s = S.current, el = box.current!, c = cv.current!, g = c.getContext('2d', { alpha: false })!
-    let raf = 0, dpr = 1
+    let raf = 0, dpr = 1, cap = 3, slow = 0, prev = 0
+    wake.current = () => { if (!raf) raf = requestAnimationFrame(n => draw(n)) }
     s.base = img(`${BASE}map/base.webp`, () => { s.ready = true; touch() })
-    const size = () => { const r = el.getBoundingClientRect(), first = !s.w; s.w = r.width; s.h = r.height; dpr = Math.min(3, devicePixelRatio || 1); c.width = Math.round(s.w * dpr); c.height = Math.round(s.h * dpr); if (first && s.w) { 
+    const size = () => { const r = el.getBoundingClientRect(), first = !s.w; s.w = r.width; s.h = r.height; dpr = Math.min(s.light ? Math.min(cap, 1.7) : cap, devicePixelRatio || 1); c.width = Math.round(s.w * dpr); c.height = Math.round(s.h * dpr); if (first && s.w) { 
       const [x, y, z] = homeView(); s.x = x; s.y = y; s.z = z } clamp(); touch() }
+    resize.current = size
     const ro = new ResizeObserver(size); ro.observe(el); size()
     const draw = (now: number) => {
-      raf = requestAnimationFrame(draw)
-      if (s.anim) { const { t, d, a, b, fall } = s.anim, k = Math.min(1, Math.max(0, (now - t) / d)), e = fall ? (k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2) : 1 - (1 - k) ** 3; s.x = a[0] + (b[0] - a[0]) * e; s.y = a[1] + (b[1] - a[1]) * e; s.z = Math.exp(a[2] + (b[2] - a[2]) * e); if (k >= 1) s.anim = null; s.dirty = true }
-      else if (Math.abs(s.vx) + Math.abs(s.vy) > .05) { s.x -= s.vx / s.z; s.y -= s.vy / s.z; s.vx *= .93; s.vy *= .93; clamp(); s.dirty = true }
+      raf = 0; const dt = prev ? Math.min(50, now - prev) : 16; prev = 0
+      if (s.anim) { const { t, d, a, b, c, soft } = s.anim, k = Math.min(1, Math.max(0, (now - t) / d)), e = soft ? k * k * k * (k * (k * 6 - 15) + 10) : 1 - (1 - k) ** 3, za = Math.exp(a[2]), zb = Math.exp(b[2]); s.z = Math.exp(a[2] + (b[2] - a[2]) * e)
+        // when zooming, move so that the target stays put on the screen, like a real camera
+        const m = c || Math.abs(za / zb - 1) < .02 ? e : (1 / za - 1 / s.z) / (1 / za - 1 / zb), at = (i: number) => c ? (1 - m) ** 2 * a[i] + 2 * m * (1 - m) * c[i] + m * m * b[i] : a[i] + (b[i] - a[i]) * m
+        s.x = at(0); s.y = at(1); if (k >= 1) { s.x = b[0]; s.y = b[1]; s.z = zb; s.anim = null; if (s.light) { s.light = false; size() } /* full sharpness once landed */ } clamp(); s.dirty = true }
+      else if (Math.abs(s.vx) + Math.abs(s.vy) < .02) s.vx = s.vy = 0
+      else { // glide after a flick; speed is px per ms, so it feels the same on 60 Hz and 120 Hz screens
+        s.x -= s.vx * dt / s.z; s.y -= s.vy * dt / s.z; const k = Math.exp(-dt / 260); s.vx *= k; s.vy *= k; clamp(); s.dirty = true }
+      if (s.anim || s.vx || s.vy) { prev = now; wake.current(); if (dt > 30) { if (++slow > 12 && cap > 1.5) { cap = cap > 2 ? 2 : 1.5; slow = 0; size() } } else if (slow) slow -= .5 }
       const rt = P.current.route
       if (!s.dirty || !s.w) return; s.dirty = false
       const ox = s.w / 2 - s.x * s.z, oy = s.h / 2 - s.y * s.z
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#e8f3f4'; g.fillRect(0, 0, s.w, s.h); g.imageSmoothingQuality = 'high'
-      if (s.ready) g.drawImage(s.base!, ox, oy, s.z, s.z)
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#8aa75f'; g.fillRect(0, 0, s.w, s.h); g.imageSmoothingQuality = 'high'
+      if (s.ready) { const edge = (sx: number, sy: number, tx: number, ty: number) => { g.save(); g.translate(tx, ty); g.scale(sx, sy); g.drawImage(s.base!, 0, 0, s.z, s.z); g.restore() }
+        if (ox > 0) edge(-1, 1, ox, oy); if (oy + s.z < s.h) edge(1, -1, ox, oy + 2 * s.z) // slivers round a panel: continue the land
+        g.drawImage(s.base!, ox, oy, s.z, s.z) }
       if (s.z * dpr > 1700) { const t = s.z / N, x0 = Math.max(0, Math.floor(-ox / t)), x1 = Math.min(N - 1, Math.floor((s.w - ox) / t)), y0 = Math.max(0, Math.floor(-oy / t)), y1 = Math.min(N - 1, Math.floor((s.h - oy) / t))
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${y}_${x}`; let i = s.tiles.get(k); if (!i) { i = img(`${BASE}map/${k}.webp`, touch); s.tiles.set(k, i) } else { s.tiles.delete(k); s.tiles.set(k, i) } if ((i as any).ok) { const X = Math.round((ox + x * t) * dpr) / dpr, Y = Math.round((oy + y * t) * dpr) / dpr; g.drawImage(i, X, Y, Math.round((ox + (x + 1) * t) * dpr) / dpr - X, Math.round((oy + (y + 1) * t) * dpr) / dpr - Y) } }
-        const keep = (x1 - x0 + 1) * (y1 - y0 + 1) + 10; while (s.tiles.size > keep) s.tiles.delete(s.tiles.keys().next().value!) }
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${y}_${x}`; let i = s.tiles.get(k); if (!i) { i = img(`${BASE}map/${k}.webp`, touch); s.tiles.set(k, i) } else { s.tiles.delete(k); s.tiles.set(k, i) } if ((i as any).ok) { const b = s.born.get(k) ?? (s.born.set(k, now), now), al = Math.min(1, (now - b) / 220); if (al < 1) { s.dirty = true; wake.current() } g.globalAlpha = al; const X = Math.round((ox + x * t) * dpr) / dpr, Y = Math.round((oy + y * t) * dpr) / dpr; g.drawImage(i, X, Y, Math.round((ox + (x + 1) * t) * dpr) / dpr - X, Math.round((oy + (y + 1) * t) * dpr) / dpr - Y); g.globalAlpha = 1 } }
+        const keep = (x1 - x0 + 1) * (y1 - y0 + 1) + 24; while (s.tiles.size > keep) { const k = s.tiles.keys().next().value!; s.tiles.delete(k); s.born.delete(k) } }
       const at = (x: number, y: number, h = 0) => { const q = project(x, y, h); return [ox + q[0] * s.z, oy + q[1] * s.z] }
       if (rt) { g.lineJoin = g.lineCap = 'round'; const line = () => { g.beginPath(); rt.pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]) }) }
         line(); g.strokeStyle = '#1b292540'; g.lineWidth = 11; g.stroke(); line(); g.strokeStyle = '#ffffff'; g.lineWidth = 8.5; g.stroke(); line(); g.strokeStyle = '#1f6fb5'; g.lineWidth = 5; g.stroke() }
-      // pins
+      // pins: while the size stays the same, the whole layer moves as one piece
+      const L = layer.current!; if (s.lab && s.pz === s.z) { L.style.transform = `translate3d(${ox - s.px}px,${oy - s.py}px,0)`; return }
+      s.px = ox; s.py = oy; s.pz = s.z; L.style.transform = 'translate3d(0,0,0)'
       const kids = layer.current!.children, pins = P.current.pins
       const relabel = Math.abs(Math.log(s.z / (s.lab || 1))) > .06
       const pos = pins.map(({ p }) => { const q = grid(p); return at(q[0], q[1], p.h) })
@@ -71,17 +91,18 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       const me = P.current.me, dot = kids[pins.length] as HTMLElement
       if (dot) { if (me) { const q = grid(me), a = at(q[0], q[1]), b = at(q[0] + me.acc / .762, q[1]); dot.style.transform = `translate(${a[0]}px,${a[1]}px)`; dot.style.setProperty('--r', Math.min(160, Math.hypot(b[0] - a[0], b[1] - a[1])) + 'px'); dot.style.display = '' } else dot.style.display = 'none' }
     }
-    raf = requestAnimationFrame(draw)
+    touch()
 
     // gestures
-    const pt = new Map<number, [number, number]>(); let moved = 0, last = 0, lastTap = 0, pinch = 0
+    const pt = new Map<number, [number, number]>(); let moved = 0, last = 0, lastTap = 0, pinch = 0, hold: null | { p: [number, number]; z: number } = null
     const zoomAt = (cx: number, cy: number, z: number) => { const [a, b] = limits(); z = Math.min(b, Math.max(a, z)); const dx = cx - s.w / 2, dy = cy - s.h / 2; s.x += dx / s.z - dx / z; s.y += dy / s.z - dy / z; s.z = z; clamp(); touch() }
-    const rel = (e: PointerEvent | WheelEvent): [number, number] => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('.pin')) { moved = 0; } pt.set(e.pointerId, rel(e)); s.anim = null; s.vx = s.vy = 0; if (pt.size === 1) moved = 0; pinch = 0 }
+    const rel = (e: PointerEvent | WheelEvent): [number, number] => [e.clientX, e.clientY] // the map fills the window
+    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('.pin')) { moved = 0; } pt.set(e.pointerId, rel(e)); s.anim = null; s.vx = s.vy = s.gx = s.gy = 0; if (pt.size === 1) moved = 0; pinch = 0; hold = pt.size === 1 && performance.now() - lastTap < 300 ? { p: rel(e), z: s.z } : null }
     const move = (e: PointerEvent) => { const o = pt.get(e.pointerId); if (!o) return; const n = rel(e)
-      if (pt.size === 1) { const dx = n[0] - o[0], dy = n[1] - o[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId); s.x -= dx / s.z; s.y -= dy / s.z; s.vx = s.vx * .4 + dx * .6; s.vy = s.vy * .4 + dy * .6; last = performance.now(); clamp(); touch() } pt.set(e.pointerId, n) }
+      if (hold && pt.size === 1) { moved += Math.abs(n[1] - o[1]); pt.set(e.pointerId, n); if (moved > 6) zoomAt(hold.p[0], hold.p[1], hold.z * Math.exp((n[1] - hold.p[1]) / 130)); return } // tap, then hold and slide: zoom with one thumb
+      if (pt.size === 1) { const dx = n[0] - o[0], dy = n[1] - o[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId); s.x -= dx / s.z; s.y -= dy / s.z; const now = e.timeStamp, dt = Math.max(1, now - last); if (dt < 80) { const k = Math.min(1, dt / 40); s.gx += (dx / dt - s.gx) * k; s.gy += (dy / dt - s.gy) * k } else s.gx = s.gy = 0; last = now; clamp(); touch() } pt.set(e.pointerId, n) }
       else { const before = [...pt.values()]; pt.set(e.pointerId, n); const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m0 = [(before[0][0] + before[1][0]) / 2, (before[0][1] + before[1][1]) / 2]; s.x -= (m[0] - m0[0]) / s.z; s.y -= (m[1] - m0[1]) / s.z; if (pinch) zoomAt(m[0], m[1], s.z * d / pinch); pinch = d; moved = 99 } }
-    const up = (e: PointerEvent) => { const o = pt.get(e.pointerId); pt.delete(e.pointerId); if (pt.size) { pinch = 0; return } if (performance.now() - last > 70) s.vx = s.vy = 0
+    const up = (e: PointerEvent) => { const o = pt.get(e.pointerId); pt.delete(e.pointerId); if (pt.size) { pinch = 0; s.gx = s.gy = 0; return } const wasHold = hold; hold = null; if (!wasHold && moved > 6 && e.timeStamp - last < 60) { s.vx = s.gx; s.vy = s.gy; touch() }
       if (!o || moved > 6 || e.type === 'pointercancel' || (e.target as HTMLElement).closest('.pin')) return
       const now = performance.now(), ox = s.w / 2 - s.x * s.z, oy = s.h / 2 - s.y * s.z
       if (P.current.onPoint) { P.current.onPoint(ungrid(unproject((o[0] - ox) / s.z, (o[1] - oy) / s.z))); return }
@@ -92,7 +113,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('keydown', key)
     return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key) }
   }, [])
-  useEffect(() => { S.current.lab = 0; touch() }, [props.pins, props.selected, props.route, props.me])
+  useEffect(() => { S.current.lab = S.current.pz = 0; touch() }, [props.pins, props.selected, props.route, props.me])
 
   return <div className="map" ref={box} tabIndex={0} role="application" aria-label="Campus map">
     <canvas ref={cv} />

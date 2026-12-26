@@ -34,8 +34,11 @@ const ez = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
 const CLIMB = 8, east = x => 1 - ez((x - 345) / 175) // the lower ground fades out east of the gate road
 const level = (x, y) => LEVEL - CLIMB * (1 - Math.max(0, Math.min(1, (y - 213) / 128))) * east(x)
 for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = T0 + i * STEP, y = T0 + j * STEP, k = j * TN + i, d = distTo(campus, x, y), out = u(LEVEL) + (grid[k] - u(LEVEL)) * .75, L = u(level(x, y)); grid[k] = L + (out - L) * ez(d / 130) }
+const road = x => u(LEVEL - CLIMB * east(x) - 2 * ez((180 - x) / 420) - 7 * ez((x - 900) / 600))
+/** Countryside outside the detailed land: joins it without a step, and stays level along the highway */
+export function far(x, y) { const o = u(LEVEL) + (raw(x, y) - u(LEVEL)) * .75, d = distTo(trunk, x, y, true); return d < 90 ? o + (road(x) - o) * (1 - ez((d - 24) / 66)) : o }
 // the highway passes both gates at campus level and falls away gently beyond them
-{ const lvl = x => u(LEVEL - CLIMB * east(x) - 2 * ez((180 - x) / 420) - 7 * ez((x - 900) / 600))
+{ const lvl = road
   for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = T0 + i * STEP, y = T0 + j * STEP; if (y > 640) break; const d = distTo(trunk, x, y, true); if (d < 90) { const k = j * TN + i; grid[k] += (lvl(x) - grid[k]) * (1 - ez((d - 24) / 66)) } } }
 // keep the climb itself even: one slope across the road and the parking beside it
 for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = T0 + i * STEP, y = T0 + j * STEP, d = Math.hypot(Math.max(0, 228 - x, x - 345), Math.max(0, 213 - y, y - 341)); if (d < 22) { const k = j * TN + i; grid[k] += (u(level(x, y)) - grid[k]) * (1 - ez(d / 22)) } }
@@ -52,6 +55,6 @@ for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = T0 + i * S
 /** Ground height without the pit and the sunken court: for map pins */
 export const surface = (x, y) => H(x, y, solid)
 export function H(x, y, grid = dug) {
-  const c = (x - T0) / STEP, r = (y - T0) / STEP; if (c < 0 || r < 0 || c >= TN - 1 || r >= TN - 1) return raw(x, y)
+  const c = (x - T0) / STEP, r = (y - T0) / STEP; if (c < 0 || r < 0 || c >= TN - 1 || r >= TN - 1) return far(x, y)
   const i = c | 0, j = r | 0, f = c - i, g = r - j, k = j * TN + i; return (grid[k] * (1 - f) + grid[k + 1] * f) * (1 - g) + (grid[k + TN] * (1 - f) + grid[k + TN + 1] * f) * g
 }

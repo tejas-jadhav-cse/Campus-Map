@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildings, village, water, woods, treeLines, palms, statues, trunk, roads, berry, tee, low, lowerCourt, fountainWall, arc, pit, sites, wall, rails, foodCourts, crescents, turf, O, oT, grove, palmSpots, sector, dry, yT, curve } from './geometry.js'
-import { H, surface, raw, distTo, T0, TS, TN } from './terrain.js'
-import { onWay, paintGround, paintMask, rnd, X0, Y0, S } from './ground.js'
+import { far, H, surface, raw, distTo, T0, TS, TN } from './terrain.js'
+import { onWay, paintGround, paintFar, farTrees, FX, FY, FS, paintMask, rnd, X0, Y0, S } from './ground.js'
 
 const scene = new THREE.Scene(), world = new THREE.Group(); scene.add(world); world.scale.y = 1.3
 const V3 = (x, h, y) => new THREE.Vector3(x, h, y)
@@ -170,7 +170,8 @@ for (const [x, y] of [[800, 940], [990, 940], [800, 1070], [986, 1072], [1030, 7
 const gc = paintGround(), gt = new THREE.CanvasTexture(gc); gt.onUpdate = () => { gt.onUpdate = null; setTimeout(() => { gc.width = gc.height = 1 }) }; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 16
 const mesh = (x0, y0, size, n, h, m, uv) => { const g = new THREE.PlaneGeometry(size, size, n, n); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = x0 + size / 2 + p.getX(i), y = y0 + size / 2 + p.getZ(i); p.setXYZ(i, x, h(x, y), y) } g.computeVertexNormals(); const e = new THREE.Mesh(g, m); e.receiveShadow = true; e.castShadow = true; world.add(e); return e }
 mesh(T0, T0, TS, TN - 1, H, new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }))
-mesh(-1900, -1800, 5600, 200, (x, y) => raw(x, y) - (x > T0 + 20 && x < T0 + TS - 20 && y > T0 + 20 && y < T0 + TS - 20 ? 60 : .5), M('#8aa75f'))
+{ const t = new THREE.CanvasTexture(paintFar()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; mesh(FX, FY, FS, 306, (x, y) => far(x, y) - (x > T0 + 12 && x < T0 + TS - 12 && y > T0 + 12 && y < T0 + TS - 12 ? 60 : .15), new THREE.MeshStandardMaterial({ map: t, roughness: 1 })) }
+mesh(-4000, -4000, 9800, 100, (x, y) => far(x, y) - (x > FX + 100 && x < FX + FS - 100 && y > FY + 100 && y < FY + FS - 100 ? 90 : 1), M('#84a45a'))
 for (const w of water) { if (w.dry) continue; const xs = w.pts.map(p => p[0]), ys = w.pts.map(p => p[1]); const t = canvasTex(512, 512, (g, W, H) => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#5fc0cc'); gr.addColorStop(.5, '#3aa3b8'); gr.addColorStop(1, '#2f8fae'); g.fillStyle = gr; g.fillRect(0, 0, W, H); for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .11})`; g.fillRect(rnd() * W, rnd() * H, 6 + rnd() * 26, 1.3) } }); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1 / 260, 1 / 260); flat(orient(w.pts, true), [], .25, new THREE.MeshStandardMaterial({ map: t, roughness: .35 })) }
 
 // ---------- trees ----------
@@ -580,6 +581,8 @@ const amb = new THREE.HemisphereLight('#dcebff', '#a8b07a', .55); scene.add(amb)
 const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; scene.add(sun, sun.target); Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 10, far: 4200 }); sun.shadow.normalBias = .5; sun.shadow.bias = -.0004
 const center = V3(560, 0, 640)
 window.gpu = (() => { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) + ' max ' + gl.getParameter(gl.MAX_TEXTURE_SIZE) })()
+// countryside trees come last, so the campus keeps every tree where it was
+inst(T1, leafM, farTrees.filter((_, i) => i % 3), pick); inst(T2, leafM, farTrees.filter((_, i) => !(i % 3)), pick); inst(trunkG, M('#7a5a3c'), farTrees)
 window.renderMap = ({ az = 30, el = 50, W: FW = 1200, H: FH = 1200, rx = 0, ry = 0, rw = FW, rh = FH, N = 24, shadow = 4096, target = [600, 640], span = 1500, fov = 16, sunAz = 245, sunEl = 44 }) => {
   const W = rw, H = rh // one part of the full picture
   if (renderer.getContext().isContextLost()) throw new Error('graphics context lost')
