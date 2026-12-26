@@ -1,0 +1,7 @@
+{
+  "seconds": 6,
+  "ads": [
+    { "image": "ads/kalakumbh.webp", "text": "Kalakumbh 2027, 3 to 7 February 2027, Sandip University, Nashik", "link": "https://www.sandipuniversity.edu.in/kalakumbha" },
+    { "image": "ads/your-ad.webp", "text": "Your ad here", "link": "" }
+  ]
+}

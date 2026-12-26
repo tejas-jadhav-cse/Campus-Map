@@ -275,6 +275,9 @@ export const sites = [
   { id: 'boys', pts: [[835, 717], [926, 717], [926, 797], [835, 797]], board: [858, 801] },
   { id: 'hostel', pts: [[914, 460], [979, 460], [979, 521], [914, 521]], board: [903, 516] },
 ]
+// advertising billboard on the construction land behind the stationery shop: a 16:9 screen turned towards the viewer.
+// scene.js builds the frame; src/ui/MapView.tsx shows the ads from src/data/billboard.json on the screen
+export const billboard = { at: [1056, 368], w: 48, h: 27, lift: 12, turn: -Math.PI / 6 }
 // outer wall, open only at the two gates (first point follows University Gate, going east)
 export const wall = [
   [[774, 117], [793, 119], [785, 152], [780, 180], [794, 195], [816, 212], [870, 262], [934, 300], [974, 300], [1034, 342], [1168, 364], [1174, 742], [1212, 748], [1212, 1122], [1108, 1176], [1064, 1252], [960, 1214], [790, 1186], [784, 1240], [700, 1262], [560, 1246], [446, 1228], [424, 1206]],

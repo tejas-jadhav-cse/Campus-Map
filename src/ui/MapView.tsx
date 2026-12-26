@@ -1,13 +1,18 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef, type ReactNode } from 'react'
 import { VIEW, grid, project, unproject, ungrid, type LL, type Place, type Route } from '../lib/geo'
+import { billboard } from '../../scripts/scene/geometry.js'
+import board from '../data/billboard.json'
 
 export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][], room?: number) => void; zoom: (k: number) => void; whole: () => void; home: (ms?: number) => void; prepare: () => void; dive: (ms: number, to?: Place) => void }
 type Pin = { p: Place; label: string; node: ReactNode; big?: boolean }
-type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; pad: { top: number; bottom: number; left: number }; hide: { left: number; bottom: number }; onEnd?: (end: 'in' | 'out' | null) => void }
+type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; onAd: (i: number) => void; pad: { top: number; bottom: number; left: number }; hide: { left: number; bottom: number }; onEnd?: (end: 'in' | 'out' | null) => void }
 
 const BASE = import.meta.env.BASE_URL
 const N = VIEW.W / VIEW.tile
 const img = (src: string, done: () => void) => { const i = new Image(); i.decoding = 'async'; i.src = src; i.decode().then(() => { (i as any).ok = true; done() }).catch(() => {}); return i }
+// the billboard's screen on the picture: top left, top right, bottom left, bottom right
+const SCREEN = (() => { const { at: [x, y], w, h, lift, turn } = billboard, c = Math.cos(turn) * w / 2, s = Math.sin(turn) * w / 2; return [[-1, lift + h], [1, lift + h], [-1, lift], [1, lift]].map(([k, z]) => project(x + k * c, y - k * s, z)) })()
+const FADE = 500
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default forwardRef<MapApi, Props>(function MapView(props, ref) {
@@ -53,6 +58,12 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       const [x, y, z] = homeView(); s.x = x; s.y = y; s.z = z } clamp(); touch() }
     resize.current = size
     const ro = new ResizeObserver(size); ro.observe(el); size()
+    // ads on the billboard: one after another, with a soft change
+    const ads = board.ads.map(a => img(BASE + a.image, touch)); let ad = 0, old = -1, since = -1e9
+    const turn = ads.length > 1 ? setInterval(() => { if (document.hidden) return; for (let k = 1; k < ads.length; k++) { const j = (ad + k) % ads.length; if ((ads[j] as any).ok) { old = ad; ad = j; since = performance.now(); touch(); return } } }, Math.max(2, board.seconds) * 1000) : 0
+    const screen = (ox: number, oy: number) => SCREEN.map(q => [ox + q[0] * s.z, oy + q[1] * s.z])
+    const poster = (i: number, q: number[][], al: number) => { const m = ads[i] as any; if (!m?.ok) return; const k = Math.min(16 / m.naturalWidth, 9 / m.naturalHeight), w = m.naturalWidth * k / 16, h = m.naturalHeight * k / 9 // the whole ad is always seen
+      g.save(); g.globalAlpha = al; g.transform(q[1][0] - q[0][0], q[1][1] - q[0][1], q[2][0] - q[0][0], q[2][1] - q[0][1], q[0][0], q[0][1]); g.drawImage(m, (1 - w) / 2, (1 - h) / 2, w, h); g.restore() }
     const draw = (now: number) => {
       raf = 0; const dt = prev ? Math.min(50, now - prev) : 16; prev = 0
       if (s.anim) { const { t, d, a, b, c, soft } = s.anim, k = Math.min(1, Math.max(0, (now - t) / d)), e = soft ? k * k * k * (k * (k * 6 - 15) + 10) : 1 - (1 - k) ** 3, za = Math.exp(a[2]), zb = Math.exp(b[2]); s.z = Math.exp(a[2] + (b[2] - a[2]) * e)
@@ -74,6 +85,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       if (s.z * dpr > 1700) { const t = s.z / N, x0 = Math.max(0, Math.floor(-ox / t)), x1 = Math.min(N - 1, Math.floor((s.w - ox) / t)), y0 = Math.max(0, Math.floor(-oy / t)), y1 = Math.min(N - 1, Math.floor((s.h - oy) / t))
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${y}_${x}`; let i = s.tiles.get(k); if (!i) { i = img(`${BASE}map/${k}.webp`, touch); s.tiles.set(k, i) } else { s.tiles.delete(k); s.tiles.set(k, i) } if ((i as any).ok) { const b = s.born.get(k) ?? (s.born.set(k, now), now), al = Math.min(1, (now - b) / 220); if (al < 1) { s.dirty = true; wake.current() } g.globalAlpha = al; const X = Math.round((ox + x * t) * dpr) / dpr, Y = Math.round((oy + y * t) * dpr) / dpr; g.drawImage(i, X, Y, Math.round((ox + (x + 1) * t) * dpr) / dpr - X, Math.round((oy + (y + 1) * t) * dpr) / dpr - Y); g.globalAlpha = 1 } }
         const keep = (x1 - x0 + 1) * (y1 - y0 + 1) + 24; while (s.tiles.size > keep) { const k = s.tiles.keys().next().value!; s.tiles.delete(k); s.born.delete(k) } }
+      { const q = screen(ox, oy); if (q[1][0] > 0 && q[0][0] < s.w && q[3][1] > 0 && q[0][1] < s.h) { const al = reduce() ? 1 : Math.min(1, Math.max(0, (now - since) / FADE)); if (al < 1) { poster(old, q, 1); s.dirty = true; wake.current() } poster(ad, q, al) } }
       const at = (x: number, y: number, h = 0) => { const q = project(x, y, h); return [ox + q[0] * s.z, oy + q[1] * s.z] }
       if (rt) { g.lineJoin = g.lineCap = 'round'; const line = () => { g.beginPath(); rt.pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]) }) }
         line(); g.strokeStyle = '#1b292540'; g.lineWidth = 11; g.stroke(); line(); g.strokeStyle = '#ffffff'; g.lineWidth = 8.5; g.stroke(); line(); g.strokeStyle = '#1f6fb5'; g.lineWidth = 5; g.stroke() }
@@ -107,12 +119,13 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       if (!o || moved > 6 || e.type === 'pointercancel' || (e.target as HTMLElement).closest('.pin')) return
       const now = performance.now(), ox = s.w / 2 - s.x * s.z, oy = s.h / 2 - s.y * s.z
       if (P.current.onPoint) { P.current.onPoint(ungrid(unproject((o[0] - ox) / s.z, (o[1] - oy) / s.z))); return }
+      { const q = screen(ox, oy), m = 8; if ((ads[ad] as any)?.ok && o[0] > q[0][0] - m && o[0] < q[1][0] + m && o[1] > Math.min(q[0][1], q[1][1]) - m && o[1] < Math.max(q[2][1], q[3][1]) + m) { lastTap = 0; P.current.onAd(ad); return } }
       if (now - lastTap < 300) { lastTap = 0; const z = s.z * 1.9, dx = o[0] - s.w / 2, dy = o[1] - s.h / 2; animate(s.x + dx / s.z - dx / z, s.y + dy / s.z - dy / z, z, 300); return }
       lastTap = now; let best: string | null = null, bd = 46; for (const { p } of P.current.pins) { const q = grid(p), a = project(q[0], q[1], p.h / 2), d = Math.hypot(ox + a[0] * s.z - o[0], oy + a[1] * s.z - o[1]); if (d < bd) { bd = d; best = p.id } } P.current.onPick(best) }
     const wheel = (e: WheelEvent) => { e.preventDefault(); s.anim = null; const [x, y] = rel(e); zoomAt(x, y, s.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))) }
     const key = (e: KeyboardEvent) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (k) { e.preventDefault(); animate(s.x + k[0] * 120 / s.z, s.y + k[1] * 120 / s.z, s.z, 200) } else if (e.key === '+' || e.key === '=') animate(s.x, s.y, s.z * 1.4, 200); else if (e.key === '-') animate(s.x, s.y, s.z / 1.4, 200) }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('keydown', key)
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key) }
+    return () => { clearInterval(turn); cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key) }
   }, [])
   useEffect(() => { P.current.onEnd?.(S.current.end); touch() }, [props.onEnd]) // a layout that has the buttons starts with the right state
   useEffect(() => { S.current.lab = S.current.pz = 0; touch() }, [props.pins, props.selected, props.route, props.me])

@@ -77,6 +77,7 @@ npm run preview   # look at the finished website
 | Phone numbers | [`src/data/help.json`](src/data/help.json) |
 | Travel directions and bus fares | [`src/data/reach.json`](src/data/reach.json) |
 | Questions and answers | [`src/data/faq.json`](src/data/faq.json) |
+| Ads on the billboard | [`src/data/billboard.json`](src/data/billboard.json), pictures in `public/ads/` |
 | All other text, in six languages | [`src/lib/i18n.ts`](src/lib/i18n.ts) |
 | Colours | the `:root` line at the top of [`src/style.css`](src/style.css) |
 
@@ -88,6 +89,15 @@ Places with `"confirmed":false` show a "Soon" label and offer no route.
 2. Paste it over `lat` and `lng` for that place in `places.json`.
 3. Remove `"confirmed":false`.
 4. Run `node scripts/place-pictures.mjs` to make its picture.
+
+### Change the billboard ads
+
+The billboard stands on the construction land behind the Stationery Shop. A tap on it opens the ad in full size.
+1. Put the picture in `public/ads/`. A wide 16:9 picture (1280 x 720) fills the screen; other shapes get dark edges.
+2. Add a line to `ads` in `src/data/billboard.json`: `image`, `text` (read aloud for blind visitors) and `link` (leave it empty for no button).
+3. `seconds` is how long each ad stays. With one ad, nothing changes. No new map picture is needed.
+
+To move or resize the board itself, change `billboard` in `scripts/scene/geometry.js` and run `npm run render`, then `node scripts/place-pictures.mjs`.
 
 ### Hidden addresses
 
