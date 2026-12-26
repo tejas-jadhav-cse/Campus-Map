@@ -4,6 +4,14 @@
   "university": "Sandip University",
   "city": "Nashik",
   "description": "Find every building, venue, hostel and food spot at Sandip University, Nashik.",
+  "credit": {
+    "text": "Created by",
+    "name": "Surprisingly Tejas",
+    "person": "Tejas Jadhav",
+    "card": "Portfolio",
+    "hint": "See my portfolio",
+    "url": "https://github.com/tejas-jadhav-cse"
+  },
   "event": {
     "name": "Kalakumbh 2027",
     "short": "AIU 2027",

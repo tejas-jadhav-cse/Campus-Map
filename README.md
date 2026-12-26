@@ -11,6 +11,7 @@ One-angle 3D campus map for Sandip University, Nashik, with an events mode for K
 | To change | Edit |
 |---|---|
 | App name (screens, page title and installed app) | `src/data/app.json` |
+| Creator credit and portfolio link (`credit`) | `src/data/app.json` |
 | Places and their positions | `src/data/places.json` |
 | Festival schedule | `src/data/events.json` |
 | Phone numbers | `src/data/help.json` |
@@ -23,6 +24,9 @@ Places with `"confirmed":false` show as dashed dummy pins and offer no walking r
 1. Open the app with `/?pick` at the end of the address and tap the right spot. The position is shown and copied.
 2. Paste it over `lat` and `lng` for that place in `src/data/places.json`.
 3. Remove `"confirmed":false`.
+
+## Opening animation
+`src/ui/Intro.tsx` shows `public/simba.gif` and the credit while the map loads, then the clouds part and the camera comes down. The clouds in `public/sky/` are drawn by `node scripts/render-clouds.mjs`. A tap skips it, and `hold` in `src/App.tsx` is how many seconds it stays. Phones set to reduced motion go straight to the map.
 
 ## QR signs
 Open `/?posters` **on the live website** and print. Scanning one opens the map from that gate or venue.
@@ -38,5 +42,7 @@ Buildings, roads and trees are described in `scripts/scene/`. `npm run render` r
 `node scripts/check-routes.mjs` checks that every place can be reached on foot, that no road has a gap, and that no road runs through a building.
 `node scripts/check-overlay.mjs` draws the roads and buildings over a satellite picture, to find mismatches.
 `node scripts/render-map.mjs top x0 y0 x1 y1` draws part of the campus from straight above.
+
+`node scripts/place-pictures.mjs` cuts the small picture of every place (`public/places/`) out of the finished campus picture. Run it after a new render or after moving a place. The colours are the first line of `src/style.css`.
 
 Roads and some outlines © OpenStreetMap contributors (ODbL). Elevation: Copernicus GLO-30 DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.

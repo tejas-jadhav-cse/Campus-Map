@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef, type ReactNode } from 'react'
 import { VIEW, grid, project, unproject, ungrid, type LL, type Place, type Route } from '../lib/geo'
 
-export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][]) => void; zoom: (k: number) => void; whole: () => void; home: () => void }
+export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][]) => void; zoom: (k: number) => void; whole: () => void; home: () => void; dive: (ms: number) => void }
 type Pin = { p: Place; label: string; node: ReactNode; big?: boolean }
 type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; pad: { top: number; bottom: number; left: number } }
 
@@ -13,7 +13,7 @@ const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export default forwardRef<MapApi, Props>(function MapView(props, ref) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null)
   const P = useRef(props); P.current = props
-  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[] }, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false })
+  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[]; fall?: boolean }, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false })
   const touch = () => { S.current.dirty = true }
 
   // x, y: picture position (0..1) at the screen centre. z: picture width in css px.
@@ -30,6 +30,10 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
     zoom: k => { const s = S.current; animate(s.x, s.y, s.z * k, 260) },
     whole: () => animate(.5, .5, limits()[0]),
     home: () => animate(...homeView()),
+    // the opening: fall from high above to the usual view, tilting from looking down to the picture's own angle
+    dive: ms => { const s = S.current, [x, y, z] = homeView(); if (!ms || reduce()) { animate(x, y, z); return }
+      s.vx = s.vy = 0; s.anim = { t: performance.now(), d: ms, a: [.5, .5, Math.log(limits()[0] * .5)], b: [x, y, Math.log(z)], fall: true }; touch()
+      cv.current!.animate([{ transform: 'perspective(1000px) rotateX(46deg) scale(1.5)' }, { transform: 'perspective(1000px) rotateX(0deg) scale(1)' }], { duration: ms, easing: 'cubic-bezier(.45,.05,.2,1)' }) },
   }), [])
 
   useEffect(() => {
@@ -41,9 +45,9 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
     const ro = new ResizeObserver(size); ro.observe(el); size()
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw)
-      if (s.anim) { const { t, d, a, b } = s.anim, k = Math.min(1, (now - t) / d), e = 1 - (1 - k) ** 3; s.x = a[0] + (b[0] - a[0]) * e; s.y = a[1] + (b[1] - a[1]) * e; s.z = Math.exp(a[2] + (b[2] - a[2]) * e); if (k >= 1) s.anim = null; s.dirty = true }
+      if (s.anim) { const { t, d, a, b, fall } = s.anim, k = Math.min(1, Math.max(0, (now - t) / d)), e = fall ? (k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2) : 1 - (1 - k) ** 3; s.x = a[0] + (b[0] - a[0]) * e; s.y = a[1] + (b[1] - a[1]) * e; s.z = Math.exp(a[2] + (b[2] - a[2]) * e); if (k >= 1) s.anim = null; s.dirty = true }
       else if (Math.abs(s.vx) + Math.abs(s.vy) > .05) { s.x -= s.vx / s.z; s.y -= s.vy / s.z; s.vx *= .93; s.vy *= .93; clamp(); s.dirty = true }
-      const rt = P.current.route; if (rt && !reduce()) s.dirty = true
+      const rt = P.current.route
       if (!s.dirty || !s.w) return; s.dirty = false
       const ox = s.w / 2 - s.x * s.z, oy = s.h / 2 - s.y * s.z
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#e8f3f4'; g.fillRect(0, 0, s.w, s.h); g.imageSmoothingQuality = 'high'
@@ -53,7 +57,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
         const keep = (x1 - x0 + 1) * (y1 - y0 + 1) + 10; while (s.tiles.size > keep) s.tiles.delete(s.tiles.keys().next().value!) }
       const at = (x: number, y: number, h = 0) => { const q = project(x, y, h); return [ox + q[0] * s.z, oy + q[1] * s.z] }
       if (rt) { g.lineJoin = g.lineCap = 'round'; const line = () => { g.beginPath(); rt.pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]) }) }
-        line(); g.strokeStyle = '#16211d'; g.lineWidth = 11; g.stroke(); line(); g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.stroke(); line(); g.strokeStyle = '#d4351c'; g.lineWidth = 5; g.setLineDash([1, 10]); g.lineDashOffset = reduce() ? 0 : -(now / 45) % 11; g.stroke(); g.setLineDash([]) }
+        line(); g.strokeStyle = '#1b292540'; g.lineWidth = 11; g.stroke(); line(); g.strokeStyle = '#ffffff'; g.lineWidth = 8.5; g.stroke(); line(); g.strokeStyle = '#1f6fb5'; g.lineWidth = 5; g.stroke() }
       // pins
       const kids = layer.current!.children, pins = P.current.pins
       const relabel = Math.abs(Math.log(s.z / (s.lab || 1))) > .06
