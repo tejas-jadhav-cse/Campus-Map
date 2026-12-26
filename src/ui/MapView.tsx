@@ -5,7 +5,7 @@ import board from '../data/billboard.json'
 
 export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][], room?: number) => void; zoom: (k: number) => void; whole: () => void; home: (ms?: number) => void; prepare: () => void; dive: (ms: number, to?: Place) => void }
 type Pin = { p: Place; label: string; node: ReactNode; big?: boolean }
-type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; onAd: (i: number) => void; pad: { top: number; bottom: number; left: number }; hide: { left: number; bottom: number } }
+type Props = { pins: Pin[]; selected?: string | null; route?: Route | null; me?: (LL & { acc: number }) | null; onPick: (id: string | null) => void; onPoint?: (p: LL) => void; onAd: (i: number) => void; pad: { top: number; bottom: number; left: number }; hide: { left: number; bottom: number }; onEnd?: (end: 'in' | 'out' | null) => void }
 
 const BASE = import.meta.env.BASE_URL
 const N = VIEW.W / VIEW.tile
@@ -18,7 +18,7 @@ const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export default forwardRef<MapApi, Props>(function MapView(props, ref) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null)
   const P = useRef(props); P.current = props
-  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, gx: 0, gy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[]; c?: number[]; soft?: boolean }, born: new Map<string, number>(), px: 0, py: 0, pz: 0, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false, light: false })
+  const S = useRef({ x: .5, y: .5, z: 800, w: 0, h: 0, dirty: true, lab: 0, vx: 0, vy: 0, gx: 0, gy: 0, anim: null as null | { t: number; d: number; a: number[]; b: number[]; c?: number[]; soft?: boolean }, born: new Map<string, number>(), px: 0, py: 0, pz: 0, tiles: new Map<string, HTMLImageElement>(), base: null as HTMLImageElement | null, ready: false, end: null as 'in' | 'out' | null, light: false })
   const wake = useRef(() => {}), resize = useRef(() => {})
   const touch = () => { S.current.dirty = true; wake.current() }
 
@@ -76,6 +76,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       if (s.anim || s.vx || s.vy) { prev = now; wake.current(); if (dt > 30) { if (++slow > 12 && cap > 1.5) { cap = cap > 2 ? 2 : 1.5; slow = 0; size() } } else if (slow) slow -= .5 }
       const rt = P.current.route
       if (!s.dirty || !s.w) return; s.dirty = false
+      { const [a, b] = limits(), end = s.z <= a * 1.004 ? 'out' : s.z >= b * .996 ? 'in' : null; if (end !== s.end) { s.end = end; P.current.onEnd?.(end) } } // tell the + and - buttons when there is nothing left to zoom
       const ox = s.w / 2 - s.x * s.z, oy = s.h / 2 - s.y * s.z
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#8aa75f'; g.fillRect(0, 0, s.w, s.h); g.imageSmoothingQuality = 'high'
       if (s.ready) { const edge = (sx: number, sy: number, tx: number, ty: number) => { g.save(); g.translate(tx, ty); g.scale(sx, sy); g.drawImage(s.base!, 0, 0, s.z, s.z); g.restore() }

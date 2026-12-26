@@ -1,59 +1,184 @@
-# Sandip Campus Map (v3)
+<p align="center"><img src="docs/banner.webp" alt="Sandip Campus Map: the whole campus in 3D, shown on three phones" width="100%"></p>
 
-One-angle 3D campus map for Sandip University, Nashik, with an events mode for Kalakumbh 2027 (AIU South-West Zone UNIFEST).
+<p align="center">
+  <b>A 3D map that walks visitors to the right place at Sandip University, Nashik.</b><br>
+  Built for the AIU Vice Chancellors' Meet (12–13 January 2027) and Kalakumbh 2027 (3–7 February 2027),<br>and useful on every other day too.
+</p>
 
-    npm install
-    npm run dev        # work on it
-    npm run build      # make the website in dist/
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#run-it">Run it</a> ·
+  <a href="#change-things-without-code">Change things</a> ·
+  <a href="#the-3d-campus">The 3D campus</a> ·
+  <a href="#before-the-event">Before the event</a>
+</p>
 
-## Change things without touching code
+---
+
+## From the clouds to the campus
+
+<img src="docs/opening.webp" alt="The opening: a lion walks above the clouds, then the camera flies over the land to University Gate" width="260" align="right">
+
+The app opens in the sky. While the map loads, a lion walks above drifting clouds. Then the camera dives through them, follows the highway and lands at University Gate, where the visitor is welcomed.
+
+One tap later, the whole campus is in view.
+
+- The land runs to every edge, so nobody can drag or zoom off the map.
+- A tap skips the opening.
+- Phones set to reduced motion go straight to the map.
+
+**75** places · **32** events · **7** venues · **6** languages
+
+<br clear="right">
+
+## What it does
+
+<p align="center"><img src="docs/screens.webp" alt="Four phone screens: the map, the events page, a venue and a walking route" width="100%"></p>
+
+| | |
+|---|---|
+| **Find anything** | Search buildings, hostels, food, gates, parking and events, or slide through the filters. |
+| **Walk there** | A route along the real campus roads, with distance and minutes. |
+| **Know where you are** | Use the phone's location, or scan a QR sign on campus. |
+| **Follow the festival** | A clear schedule by day and time, numbered like the venues on the map, showing what is on right now. |
+| **Reach the campus** | Directions from bus stands, the railway station and airports. |
+| **Get help fast** | Emergency numbers and festival contacts, one tap to call. |
+| **Stay safe** | The deep pit and construction sites are marked "No entry" and never get a route. |
+| **Use your own language** | English, हिंदी, मराठी, मैथिली, ಕನ್ನಡ and कोंकणी. |
+| **Work without internet** | Once saved on the phone, everything opens offline. It can be installed like an app. |
+
+### Every screen has its own layout
+
+<p align="center"><img src="docs/desktop.webp" alt="The computer layout: a side panel beside the full campus map" width="100%"></p>
+
+Phone, upright tablet, phone held sideways, and computer. On phones, panels follow the finger and the Back button closes one thing at a time.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```sh
+npm install
+npm run dev       # work on it, with live changes
+npm run build     # make the finished website in dist/
+npm run preview   # look at the finished website
+```
+
+`dist/` is a plain website with no server or database, so any static host can serve it. Location, installing and offline use need an `https` address.
+
+## Change things without code
 
 | To change | Edit |
 |---|---|
-| App name (screens, page title and installed app) | `src/data/app.json` |
-| Creator credit and portfolio link (`credit`) | `src/data/app.json` |
-| Places and their positions | `src/data/places.json` |
-| Festival schedule | `src/data/events.json` |
-| Phone numbers | `src/data/help.json` |
-| Travel directions and bus fares | `src/data/reach.json` |
-| FAQs | `src/data/faq.json` |
-| Ads on the billboard | `src/data/billboard.json`, pictures in `public/ads/` |
-| Any other text, in all six languages | `src/lib/i18n.ts` |
+| App name, everywhere it appears | [`src/data/app.json`](src/data/app.json) |
+| Creator credit and portfolio link | `credit` in [`src/data/app.json`](src/data/app.json) |
+| Places and their positions | [`src/data/places.json`](src/data/places.json) |
+| Festival schedule | [`src/data/events.json`](src/data/events.json) |
+| Phone numbers | [`src/data/help.json`](src/data/help.json) |
+| Travel directions and bus fares | [`src/data/reach.json`](src/data/reach.json) |
+| Questions and answers | [`src/data/faq.json`](src/data/faq.json) |
+| Ads on the billboard | [`src/data/billboard.json`](src/data/billboard.json), pictures in `public/ads/` |
+| All other text, in six languages | [`src/lib/i18n.ts`](src/lib/i18n.ts) |
+| Colours | the `:root` line at the top of [`src/style.css`](src/style.css) |
 
-### Fixing a "Soon" place
-Places with `"confirmed":false` show as dashed dummy pins and offer no walking route.
+### Give a "Soon" place its real spot
+
+Places with `"confirmed":false` show a "Soon" label and offer no route.
+
 1. Open the app with `/?pick` at the end of the address and tap the right spot. The position is shown and copied.
-2. Paste it over `lat` and `lng` for that place in `src/data/places.json`.
+2. Paste it over `lat` and `lng` for that place in `places.json`.
 3. Remove `"confirmed":false`.
+4. Run `node scripts/place-pictures.mjs` to make its picture.
 
-### Changing the billboard ads
+### Change the billboard ads
+
 The billboard stands on the construction land behind the Stationery Shop. A tap on it opens the ad in full size.
 1. Put the picture in `public/ads/`. A wide 16:9 picture (1280 x 720) fills the screen; other shapes get dark edges.
 2. Add a line to `ads` in `src/data/billboard.json`: `image`, `text` (read aloud for blind visitors) and `link` (leave it empty for no button).
 3. `seconds` is how long each ad stays. With one ad, nothing changes. No new map picture is needed.
 
-To move or resize the board itself, change `billboard` in `scripts/scene/geometry.js` and run `npm run render`.
+To move or resize the board itself, change `billboard` in `scripts/scene/geometry.js` and run `npm run render`, then `node scripts/place-pictures.mjs`.
 
-## Opening animation
-`src/ui/Intro.tsx` shows `public/simba.gif` and the credit while the map loads, then the camera flies through the clouds, along the highway, and lands at University Gate (first visit) or over the campus. The land fills the whole map picture, and the map can never be moved past its edge (`limits` and `inside` in `src/ui/MapView.tsx`). The clouds in `public/sky/` are drawn by `node scripts/render-clouds.mjs`. A tap skips it, and `hold` in `src/App.tsx` is how many seconds it stays. Phones set to reduced motion go straight to the map.
+### Hidden addresses
 
-## QR signs
-Open `/?posters` **on the live website** and print. Scanning one opens the map from that gate or venue.
+| Address | What it does |
+|---|---|
+| `/?posters` | Printable QR signs for every gate and venue |
+| `/?from=university-gate` | Opens the map at that place. This is what the QR signs use. |
+| `/?pick` | Shows the position of any spot you tap |
 
-## The 3D picture
-The campus is one level surface, except the climb from Foundation Gate to the fountain (`LEVEL` in `scripts/scene/terrain.js`). Real hills (`dem.js`) appear only outside it, and there is a bank around the Convocation Ground.
-To change it: `geometry.js` has buildings, roads, walls, construction sites and food courts; `terrain.js` has ground levels; `scene.js` has the models.
-After any change run `npm run render`, because the pins use heights saved with the picture.
+## The 3D campus
 
-Places with the category `closed` (the pit and construction sites) show a warning and never get a walking route.
+Nothing here is a photo. The campus is modelled in code with [three.js](https://threejs.org), drawn once in high quality, and cut into tiles. Phones only move a finished picture, so the map stays smooth on slow ones too.
 
-Buildings, roads and trees are described in `scripts/scene/`. `npm run render` redraws the picture (needs Chrome).
-`node scripts/check-routes.mjs` checks that every place can be reached on foot, that no road has a gap, and that no road runs through a building.
-`node scripts/check-overlay.mjs` draws the roads and buildings over a satellite picture, to find mismatches.
-`node scripts/render-map.mjs top x0 y0 x1 y1` draws part of the campus from straight above.
+```mermaid
+flowchart LR
+  A["Buildings, roads and land<br>scripts/scene"] --> B["npm run render<br>one 8192 px picture"]
+  B --> C["64 map tiles<br>public/map"]
+  B --> D["Heights and camera angle<br>src/data"]
+  C --> E["App"]
+  D --> E
+  C --> F["Place pictures<br>public/places"] --> E
+```
 
-On phones, `src/ui/Sheet.tsx` is the panel that follows the finger and `src/lib/back.ts` makes the Back button close one thing at a time.
+| File in `scripts/scene/` | Holds |
+|---|---|
+| `geometry.js` | Buildings, roads, walls, construction sites and food courts |
+| `terrain.js` | Ground levels. The campus is level, except the climb from Foundation Gate to the fountain. |
+| `ground.js` | Painted ground, fields and the countryside around the campus |
+| `scene.js` | The detailed models |
 
-`node scripts/place-pictures.mjs` cuts the small picture of every place (`public/places/`) out of the finished campus picture. Run it after a new render or after moving a place. The colours are the first line of `src/style.css`.
+After changing any of them:
+
+```sh
+node scripts/check-routes.mjs     # every place reachable, no gaps, no road through a building
+npm run render                    # draw the campus again (needs Chrome)
+node scripts/place-pictures.mjs   # cut the place pictures again
+```
+
+<details>
+<summary><b>More tools</b></summary>
+<br>
+
+| Command | What it does |
+|---|---|
+| `node scripts/render-map.mjs top x0 y0 x1 y1` | Draws part of the campus from straight above |
+| `node scripts/check-overlay.mjs` | Lays roads and buildings over a satellite picture, to find mismatches |
+| `node scripts/render-clouds.mjs` | Draws the clouds of the opening again |
+
+</details>
+
+<details>
+<summary><b>Where things are in the app</b></summary>
+<br>
+
+| File | Job |
+|---|---|
+| `src/App.tsx` | Screens, search, events, help and what opens when |
+| `src/ui/MapView.tsx` | The map: moving, zooming, pins, routes and locked edges |
+| `src/ui/Sheet.tsx` | The phone panel that follows the finger |
+| `src/ui/Intro.tsx` | The opening |
+| `src/ui/Schedule.tsx`, `src/ui/Faq.tsx` | The festival schedule, and the questions and answers |
+| `src/ui/Reach.tsx` | How to reach the campus |
+| `src/lib/geo.ts` | Positions and walking routes |
+| `src/lib/back.ts` | The phone's Back button |
+| `src/sw.js` | Offline use |
+
+Made with React, TypeScript and Vite.
+
+</details>
+
+## Before the event
+
+- [ ] Put the website online
+- [ ] Set the real spots for the 7 "Soon" places
+- [ ] Update the schedule after the Managers' Meeting
+- [ ] Have native speakers check the languages
+- [ ] Walk the campus with one Android phone and one iPhone
+- [ ] Print the QR signs from `/?posters` **on the live website**, because the codes use the address you print from
+
+## Credits
+
+Created by **[tejasjadhav.design](https://www.tejasjadhav.design)**.
 
 Roads and some outlines © OpenStreetMap contributors (ODbL). Elevation: Copernicus GLO-30 DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
