@@ -17,6 +17,7 @@ One-angle 3D campus map for Sandip University, Nashik, with an events mode for K
 | Phone numbers | `src/data/help.json` |
 | Travel directions and bus fares | `src/data/reach.json` |
 | FAQs | `src/data/faq.json` |
+| Ads on the billboard | `src/data/billboard.json`, pictures in `public/ads/` |
 | Any other text, in all six languages | `src/lib/i18n.ts` |
 
 ### Fixing a "Soon" place
@@ -24,6 +25,14 @@ Places with `"confirmed":false` show as dashed dummy pins and offer no walking r
 1. Open the app with `/?pick` at the end of the address and tap the right spot. The position is shown and copied.
 2. Paste it over `lat` and `lng` for that place in `src/data/places.json`.
 3. Remove `"confirmed":false`.
+
+### Changing the billboard ads
+The billboard stands on the construction land behind the Stationery Shop. A tap on it opens the ad in full size.
+1. Put the picture in `public/ads/`. A wide 16:9 picture (1280 x 720) fills the screen; other shapes get dark edges.
+2. Add a line to `ads` in `src/data/billboard.json`: `image`, `text` (read aloud for blind visitors) and `link` (leave it empty for no button).
+3. `seconds` is how long each ad stays. With one ad, nothing changes. No new map picture is needed.
+
+To move or resize the board itself, change `billboard` in `scripts/scene/geometry.js` and run `npm run render`.
 
 ## Opening animation
 `src/ui/Intro.tsx` shows `public/simba.gif` and the credit while the map loads, then the camera flies through the clouds, along the highway, and lands at University Gate (first visit) or over the campus. The land fills the whole map picture, and the map can never be moved past its edge (`limits` and `inside` in `src/ui/MapView.tsx`). The clouds in `public/sky/` are drawn by `node scripts/render-clouds.mjs`. A tap skips it, and `hold` in `src/App.tsx` is how many seconds it stays. Phones set to reduced motion go straight to the map.

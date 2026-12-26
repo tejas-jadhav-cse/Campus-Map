@@ -14,6 +14,7 @@ import Chips from './ui/Chips'
 import Sheet from './ui/Sheet'
 import { useBack } from './lib/back'
 import Credit from './ui/Credit'
+import Ad from './ui/Ad'
 
 type Ev = { id: string; art: string; day: number; time: string | null; venue: string; note?: string; name: string[] }
 const events = eventsRaw as Ev[]
@@ -50,6 +51,7 @@ export default function App() {
   const [cat, setCat] = useState<Cat | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [searching, setSearching] = useState(false)
+  const [ad, setAd] = useState<number | null>(null)
   const [start, setStart] = useState<string | null>(from0?.id ?? null)
   const [me, setMe] = useState<Me | null>(null)
   const [dest, setDest] = useState<string | null>(null)
@@ -109,13 +111,13 @@ export default function App() {
   const endTrip = () => { setDest(null); setPicking(false); const p = byId(sel); if (p) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) }
   const closePlace = () => { setSel(null); if (ret) { setTab(ret); setRet(null) } }
   const closeCard = () => trip ? endTrip() : closePlace()
-  useBack(welcome || intro ? 0 : +(tab !== 'map' || !!ret) + +!!place + +!!trip + +searching, () => searching ? setSearching(false) : card ? closeCard() : setTab('map'))
+  useBack(welcome || intro ? 0 : +(tab !== 'map' || !!ret) + +!!place + +!!trip + +searching + +(ad !== null), () => ad !== null ? setAd(null) : searching ? setSearching(false) : card ? closeCard() : setTab('map'))
   const stop = () => { setMe(null); if (watch.current != null) { navigator.geolocation.clearWatch(watch.current); watch.current = null } }
   const tool = query.has('pick') // helper for finding coordinates: open /?pick and tap the map
 
   return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} tab-${tab}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
     <div className="ui" inert={intro}>
-    <MapView ref={map} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
+    <MapView ref={map} onAd={setAd} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
       onPoint={tool ? ll => { const s = `"lat":${ll.lat.toFixed(6)},"lng":${ll.lng.toFixed(6)}`; navigator.clipboard?.writeText(s); setToast(s) } : undefined}
       pad={welcome ? wide ? { top: 0, bottom: 0, left: Math.max(400, panel) + 32 } : { top: 10, bottom: side ? 230 : Math.min(innerHeight * .64, 560), left: 0 } : side ? { top: 16, bottom: 16, left: card ? 400 : 420 } : { top: wide ? 60 : card ? 70 : 190, bottom: wide ? 60 : card ? over : 100, left: wide ? panel + 32 : 0 }}
       hide={{ left: intro ? 0 : wide ? panel : side && card ? 376 : 0, bottom: wide || side ? 0 : welcome ? innerHeight * .5 : card ? Math.max(0, over - 40) : 0 }} />
@@ -156,6 +158,7 @@ export default function App() {
     <nav className="tabs" style={{ '--i': ['map', 'events', 'reach', 'help'].indexOf(nav) } as CSSProperties}>{([['map', MapIcon], ['events', CalendarDays], ['reach', Bus], ['help', LifeBuoy]] as const).map(([k, I]) => <button key={k} aria-current={nav === k ? 'page' : undefined} onClick={() => { if (k === tab) document.querySelector('.page:not(.off)')?.scrollTo({ top: 0, behavior: 'smooth' }); setNav(k); after(() => { setTab(k); setRet(null); setSel(null); setDest(null); setPicking(false) }) }}><I size={21} /><span>{t(`tab_${k}`)}</span></button>)}</nav>
 
     {wide && <div className="corner"><Credit /></div>}
+    {ad !== null && <Ad i={ad} open={t('ad_open')} close={t('close')} onClose={() => setAd(null)} />}
     {searching && <SearchSheet lang={lang} onClose={() => setSearching(false)} show={show} />}
     {toast && !welcome && !intro && <div className="toast" role="status">{toast === 'at' && from0 ? t('you_are_at', n(from0)) : toast}</div>}
     {welcome && !intro && <Clouds />}
