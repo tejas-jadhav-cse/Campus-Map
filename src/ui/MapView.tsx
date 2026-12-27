@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef, type ReactNode } from 'react'
 import { VIEW, grid, project, unproject, ungrid, type LL, type Place, type Route } from '../lib/geo'
-import { billboard } from '../../scripts/scene/geometry.js'
+import { billboard, sponsors } from '../../scripts/scene/geometry.js'
 import board from '../data/billboard.json'
+import sponsor from '../data/sponsors.json'
 
 export type MapApi = { flyTo: (p: LL, o?: { h?: number; zoom?: number }) => void; fit: (pts: [number, number][], room?: number) => void; zoom: (k: number) => void; whole: () => void; home: (ms?: number) => void; prepare: () => void; dive: (ms: number, to?: Place) => void }
 type Pin = { p: Place; label: string; node: ReactNode; big?: boolean }
@@ -12,6 +13,9 @@ const N = VIEW.W / VIEW.tile
 const img = (src: string, done: () => void) => { const i = new Image(); i.decoding = 'async'; i.src = src; i.decode().then(() => { (i as any).ok = true; done() }).catch(() => {}); return i }
 // the billboard's screen on the picture: top left, top right, bottom left, bottom right
 const SCREEN = (() => { const { at: [x, y], w, h, lift, turn } = billboard, c = Math.cos(turn) * w / 2, s = Math.sin(turn) * w / 2; return [[-1, lift + h], [1, lift + h], [-1, lift], [1, lift]].map(([k, z]) => project(x + k * c, y - k * s, z)) })()
+// the sponsor boards on the cricket ground, side by side, same corner order
+const BOARDS = (() => { const { at, down, w, h, gap, slant } = sponsors, [u, v] = project(at[0], at[1]), n = sponsor.boards.length
+  return sponsor.boards.map((_, i) => { const x = (i - (n - 1) / 2) * (w + gap); return [[-w + slant, -h], [w + slant, -h], [-w - slant, h], [w - slant, h]].map(([a, b]) => [u + (x + a / 2) / VIEW.W, v + (down + b / 2) / VIEW.H]) }) })()
 const FADE = 500
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -62,8 +66,15 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
     const ads = board.ads.map(a => img(BASE + a.image, touch)); let ad = 0, old = -1, since = -1e9
     const turn = ads.length > 1 ? setInterval(() => { if (document.hidden) return; for (let k = 1; k < ads.length; k++) { const j = (ad + k) % ads.length; if ((ads[j] as any).ok) { old = ad; ad = j; since = performance.now(); touch(); return } } }, Math.max(2, board.seconds) * 1000) : 0
     const screen = (ox: number, oy: number) => SCREEN.map(q => [ox + q[0] * s.z, oy + q[1] * s.z])
-    const poster = (i: number, q: number[][], al: number) => { const m = ads[i] as any; if (!m?.ok) return; const k = Math.min(16 / m.naturalWidth, 9 / m.naturalHeight), w = m.naturalWidth * k / 16, h = m.naturalHeight * k / 9 // the whole ad is always seen
+    const paint = (m: any, q: number[][], al: number, W = 16, H = 9) => { if (!m?.ok) return; const k = Math.min(W / m.naturalWidth, H / m.naturalHeight), w = m.naturalWidth * k / W, h = m.naturalHeight * k / H // the whole ad is always seen
       g.save(); g.globalAlpha = al; g.transform(q[1][0] - q[0][0], q[1][1] - q[0][1], q[2][0] - q[0][0], q[2][1] - q[0][1], q[0][0], q[0][1]); g.drawImage(m, (1 - w) / 2, (1 - h) / 2, w, h); g.restore() }
+    const poster = (i: number, q: number[][], al: number) => paint(ads[i], q, al)
+    // sponsor boards on the cricket ground: flat paint with a painted shadow, which makes them look upright
+    const logos = sponsor.boards.map(f => img(BASE + f, touch))
+    const mats = (ox: number, oy: number) => BOARDS.forEach((b, i) => { if (!(logos[i] as any).ok) return; const q = b.map(p => [ox + p[0] * s.z, oy + p[1] * s.z]), [, tr, bl, br] = q; if (tr[0] < -40 || bl[0] > s.w || br[1] < 0 || tr[1] > s.h) return
+      const d = sponsors.gap * 1.35 / VIEW.W * s.z, on = (k: number) => [tr[0] + (br[0] - tr[0]) * k, tr[1] + (br[1] - tr[1]) * k], a = on(.5), c = on(.62)
+      g.fillStyle = '#10240ccc'; g.beginPath(); g.moveTo(br[0], br[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0] + d, c[1]); g.closePath(); g.fill()
+      paint(logos[i], q, 1, sponsors.w, sponsors.h) })
     const draw = (now: number) => {
       raf = 0; const dt = prev ? Math.min(50, now - prev) : 16; prev = 0
       if (s.anim) { const { t, d, a, b, c, soft } = s.anim, k = Math.min(1, Math.max(0, (now - t) / d)), e = soft ? k * k * k * (k * (k * 6 - 15) + 10) : 1 - (1 - k) ** 3, za = Math.exp(a[2]), zb = Math.exp(b[2]); s.z = Math.exp(a[2] + (b[2] - a[2]) * e)
@@ -85,6 +96,7 @@ export default forwardRef<MapApi, Props>(function MapView(props, ref) {
       if (s.z * dpr > 1700) { const t = s.z / N, x0 = Math.max(0, Math.floor(-ox / t)), x1 = Math.min(N - 1, Math.floor((s.w - ox) / t)), y0 = Math.max(0, Math.floor(-oy / t)), y1 = Math.min(N - 1, Math.floor((s.h - oy) / t))
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${y}_${x}`; let i = s.tiles.get(k); if (!i) { i = img(`${BASE}map/${k}.webp`, touch); s.tiles.set(k, i) } else { s.tiles.delete(k); s.tiles.set(k, i) } if ((i as any).ok) { const b = s.born.get(k) ?? (s.born.set(k, now), now), al = Math.min(1, (now - b) / 220); if (al < 1) { s.dirty = true; wake.current() } g.globalAlpha = al; const X = Math.round((ox + x * t) * dpr) / dpr, Y = Math.round((oy + y * t) * dpr) / dpr; g.drawImage(i, X, Y, Math.round((ox + (x + 1) * t) * dpr) / dpr - X, Math.round((oy + (y + 1) * t) * dpr) / dpr - Y); g.globalAlpha = 1 } }
         const keep = (x1 - x0 + 1) * (y1 - y0 + 1) + 24; while (s.tiles.size > keep) { const k = s.tiles.keys().next().value!; s.tiles.delete(k); s.born.delete(k) } }
+      mats(ox, oy)
       { const q = screen(ox, oy); if (q[1][0] > 0 && q[0][0] < s.w && q[3][1] > 0 && q[0][1] < s.h) { const al = reduce() ? 1 : Math.min(1, Math.max(0, (now - since) / FADE)); if (al < 1) { poster(old, q, 1); s.dirty = true; wake.current() } poster(ad, q, al) } }
       const at = (x: number, y: number, h = 0) => { const q = project(x, y, h); return [ox + q[0] * s.z, oy + q[1] * s.z] }
       if (rt) { g.lineJoin = g.lineCap = 'round'; const line = () => { g.beginPath(); rt.pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]) }) }

@@ -267,12 +267,12 @@ const sheet = canvasTex(64, 64, g => { g.fillStyle = '#2f7fc4'; g.fillRect(0, 0,
 for (const st of sites) { strip([...st.pts, st.pts[0]], 0, /hostel|boys/.test(st.id) ? 4.4 : 5.6, .5, sheetM); if (st.board) board(st.board[0], st.board[1], /hostel|boys/.test(st.id) ? 30 : 46, 'SITE UNDER CONSTRUCTION', 'NO ENTRY') }
 board(1092, 716, 40, 'SITE UNDER CONSTRUCTION', 'NO ENTRY'); board(1090, 404, 38, 'SITE UNDER CONSTRUCTION', 'NO ENTRY')
 // advertising billboard behind the stationery shop: steel legs, braces, walkway, lamps and a dark screen (the app puts the ads on it)
-{ const { at: [x, y], w, h, lift, turn } = billboard, c = Math.cos(turn), sn = Math.sin(turn); B = H(x, y)
+{ const { at: [x, y], w, h, lift, turn } = billboard, c = Math.cos(turn), sn = Math.sin(turn), k = w / 48; B = H(x, y)
   const put = (u, v, ww, d, hh, col, h0) => { const e = box(x + u * c + v * sn, y - u * sn + v * c, ww, d, hh, col, h0); e.rotation.y = turn; return e }
-  for (const u of [-.34, 0, .34]) { put(u * w, -2.2, 1.7, 1.7, lift + h - 2, '#4b545c', 0); put(u * w, -2.2, 4.4, 4.4, 1, '#c9c5bb', 0) }
-  for (const s of [-1, 1]) { const e = put(s * w * .17, -2.2, Math.hypot(w * .34, lift - 2), .7, .7, '#5b656c', lift / 2); e.rotation.order = 'YXZ'; e.rotation.z = s * Math.atan2(lift - 2, w * .34) }
-  put(0, -.9, w + 2.4, 1.4, h + 2.4, '#20262b', lift - 1.2); put(0, 0, w, .4, h, M('#0b1220', { roughness: .35 }), lift)
-  put(0, 1.6, w + 2.4, 2.6, .5, '#7b858c', lift - 2.2); for (let i = 0; i < 5; i++) { const u = (i - 2) * w * .22; put(u, 1.2, .4, 3, .4, '#4b545c', lift + h + 2.5); put(u, 2.8, 2.6, 1, .8, '#f3f1e6', lift + h + 2.1) }
+  for (const u of [-.2, 0, .2]) { put(u * w, -2.8, 2.6, 2.6, lift + h - 2, '#4b545c', 0); put(u * w, -2.8, 6, 6, 1, '#c9c5bb', 0) }
+  for (const s of [-1, 1]) { const e = put(s * w * .1, -2.8, Math.hypot(w * .2, lift - 4), 1, 1, '#5b656c', lift / 2); e.rotation.order = 'YXZ'; e.rotation.z = s * Math.atan2(lift - 4, w * .2) }
+  put(0, -.9, w + 2.4 * k, 1.4, h + 2.4 * k, '#20262b', lift - 1.2 * k); put(0, 0, w, .4, h, M('#0b1220', { roughness: .35 }), lift)
+  put(0, 1.6, w + 2.4 * k, 2.6, .8, '#7b858c', lift - 1.2 * k - 1); for (let i = 0; i < 5; i++) { const u = (i - 2) * w * .22; put(u, 1.2, .6, 3, .6, '#4b545c', lift + h + 1.2 * k + 1.7); put(u, 2.8, 2.6 * k, 1, 1.4, '#f3f1e6', lift + h + 1.2 * k + 1) }
   B = null }
 const heap = (x, y, r, c = '#b88350') => { const e = add(new THREE.ConeGeometry(r, r * .7, 14, 3), M(c), x, r * .3, y); e.scale.set(1, 1, .8 + rnd() * .4) }
 for (const [x, y, r] of [[1080, 430, 9], [1100, 445, 6], [1128, 560, 10], [1060, 600, 7], [1140, 660, 9], [1076, 690, 6], [1040, 928, 7], [1192, 908, 6], [1196, 1096, 6], [-40, 806, 8], [-70, 850, 9], [1186, 780, 7]]) heap(x, y, r, rnd() > .5 ? '#b88350' : '#c9a06b')

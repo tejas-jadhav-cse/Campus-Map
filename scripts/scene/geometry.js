@@ -277,7 +277,12 @@ export const sites = [
 ]
 // advertising billboard on the construction land behind the stationery shop: a 16:9 screen turned towards the viewer.
 // scene.js builds the frame; src/ui/MapView.tsx shows the ads from src/data/billboard.json on the screen
-export const billboard = { at: [1056, 368], w: 48, h: 27, lift: 12, turn: -Math.PI / 6 }
+// It is far bigger than a real one, so that the ad can be read from the map's height.
+export const billboard = { at: [1056, 368], w: 92, h: 51.75, lift: 20, turn: -Math.PI / 6 }
+// sponsor boards painted on the cricket outfield, slanted like the ones on TV so that they seem to stand up from the map's angle.
+// `at` is the middle of the ground; the rest is in pixels of the 8192 px map picture: `down` from there to the middle of the row, then the size of one board.
+// src/ui/MapView.tsx paints the pictures from src/data/sponsors.json on them
+export const sponsors = { at: [894, 1005], down: 178, w: 207, h: 92, gap: 18, slant: 31 }
 // outer wall, open only at the two gates (first point follows University Gate, going east)
 export const wall = [
   [[774, 117], [793, 119], [785, 152], [780, 180], [794, 195], [816, 212], [870, 262], [934, 300], [974, 300], [1034, 342], [1168, 364], [1174, 742], [1212, 748], [1212, 1122], [1108, 1176], [1064, 1252], [960, 1214], [790, 1186], [784, 1240], [700, 1262], [560, 1246], [446, 1228], [424, 1206]],

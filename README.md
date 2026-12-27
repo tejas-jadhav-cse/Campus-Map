@@ -77,6 +77,7 @@ npm run preview   # look at the finished website
 | Phone numbers | [`src/data/help.json`](src/data/help.json) |
 | Travel directions and bus fares | [`src/data/reach.json`](src/data/reach.json) |
 | Questions and answers | [`src/data/faq.json`](src/data/faq.json) |
+| Sponsor boards on the cricket ground | [`src/data/sponsors.json`](src/data/sponsors.json), pictures in `public/ads/` |
 | Ads on the billboard | [`src/data/billboard.json`](src/data/billboard.json), pictures in `public/ads/` |
 | All other text, in six languages | [`src/lib/i18n.ts`](src/lib/i18n.ts) |
 | Colours | the `:root` line at the top of [`src/style.css`](src/style.css) |
@@ -98,6 +99,13 @@ The billboard stands on the construction land behind the Stationery Shop. A tap 
 3. `seconds` is how long each ad stays. With one ad, nothing changes. No new map picture is needed.
 
 To move or resize the board itself, change `billboard` in `scripts/scene/geometry.js` and run `npm run render`, then `node scripts/place-pictures.mjs`.
+
+### Change the sponsor boards on the cricket ground
+
+1. Put the picture in `public/ads/`. Make it a straight 1080 x 480 picture that fills the whole board; the app slants it to suit the map's angle.
+2. Change the list in `src/data/sponsors.json`. Three boards fit side by side. No new map picture is needed.
+
+To move or resize them, change `sponsors` in `scripts/scene/geometry.js`.
 
 ### Hidden addresses
 
