@@ -1,3 +1,4 @@
 {
-  "boards": ["ads/board-kalakumbh.webp", "ads/board-sandip.webp", "ads/board-your-brand.webp"]
+  "boards": ["ads/board-kalakumbh.webp", "ads/board-sandip.webp", "ads/board-your-brand.webp"],
+  "ring": ["ads/ring-kalakumbh.webp", "ads/ring-sandip.webp", "ads/ring-your-brand.webp"]
 }

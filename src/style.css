@@ -106,6 +106,10 @@ a.meet{text-decoration:none}.meet>span:first-child:has(>svg){padding:0;width:50p
 .page,.res,.body,.welcome,.plist{scrollbar-width:none}:is(.page,.res,.body,.welcome,.plist)::-webkit-scrollbar{display:none}.res,.body{scroll-padding:30px 0 calc(24px + var(--safe))}.welcome{scroll-padding:36px 0 20px}
 .thumb{position:absolute;z-index:31;top:0;width:14px;opacity:0;pointer-events:none;transition:opacity .3s;touch-action:none}.thumb.on{opacity:1}.thumb:before{content:'';position:absolute;inset:0 4px 0 5px;border-radius:99px;background:var(--lime);transition:inset .2s}@media (pointer:fine){.thumb.on{pointer-events:auto}.thumb:hover:before{inset:0 3px}}
 
+/* golf carts that drive round the campus, and the sign over the one you follow */
+.carts{position:absolute;inset:0;pointer-events:none;transition:opacity .6s}.carts>div{position:absolute;left:0;top:0;will-change:transform}.carts>div[data-on='0']{visibility:hidden}.map .carts canvas{width:auto;height:auto}.arriving .carts{opacity:0}
+.carttag{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .25s}.carttag[data-on='1']{opacity:1}.carttag>div{position:absolute;left:0;bottom:7px;transform:translateX(-50%);display:grid;justify-items:center;padding:7px 15px 8px;border-radius:16px;background:var(--ink);color:#fff;white-space:nowrap;line-height:1.25;box-shadow:var(--sh)}.carttag>div:after{content:'';position:absolute;left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px;border-radius:0 0 3px;background:inherit;transform:rotate(45deg)}.carttag small{font-size:12px;color:var(--lime)}.carttag b{font-size:15px}
+
 /* the billboard's ad, full size */
 .ad{position:absolute;inset:0;z-index:40;display:grid;align-content:center;justify-items:center;gap:14px;padding:var(--gut);background:rgb(6 12 4/.72);animation:adin .2s}@keyframes adin{from{opacity:0}}.ad img{display:block;max-width:min(100%,1100px);max-height:calc(100dvh - 190px);border-radius:20px;box-shadow:var(--sh)}.ad .round{justify-self:end}
 

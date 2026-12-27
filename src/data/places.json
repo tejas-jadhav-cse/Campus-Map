@@ -41,7 +41,7 @@
   {"id":"spinach","cat":"food","name":["Spinach Canteen","स्पिनॅच कॅन्टीन","ಸ್ಪಿನಾಚ್ ಕ್ಯಾಂಟೀನ್"],"lat":19.963421,"lng":73.66811,"h":3,"pr":4},
   {"id":"saffron","cat":"food","name":["Saffron Canteen","सॅफ्रन कॅन्टीन","ಸ್ಯಾಫ್ರನ್ ಕ್ಯಾಂಟೀನ್"],"lat":19.963415,"lng":73.669213,"h":3,"pr":5},
   {"id":"lemon","cat":"food","name":["Lemon Canteen","लेमन कॅन्टीन","ಲೆಮನ್ ಕ್ಯಾಂಟೀನ್"],"lat":19.96224,"lng":73.665128,"h":13,"pr":6,"entrance":{"lat":19.962281,"lng":73.665012}},
-  {"id":"cricket","cat":"sports","name":["Cricket Ground","क्रिकेट मैदान","ಕ್ರಿಕೆಟ್ ಮೈದಾನ"],"lat":19.962095,"lng":73.671033,"h":22,"pr":8,"entrance":{"lat":19.962597,"lng":73.670536}},
+  {"id":"cricket","cat":"sports","name":["Cricket Ground","क्रिकेट मैदान","ಕ್ರಿಕೆಟ್ ಮೈದಾನ"],"lat":19.962095,"lng":73.671033,"h":42,"pr":8,"entrance":{"lat":19.962597,"lng":73.670536}},
   {"id":"football","cat":"sports","name":["Football Ground","फुटबॉल मैदान","ಫುಟ್ಬಾಲ್ ಮೈದಾನ"],"lat":19.962377,"lng":73.669696,"h":1,"pr":8,"kw":"sports ground"},
   {"id":"sports-complex","cat":"sports","name":["Sports Complex","क्रीडा संकुल","ಕ್ರೀಡಾ ಸಂಕೀರ್ಣ"],"lat":19.963401,"lng":73.672312,"h":2,"pr":8,"entrance":{"lat":19.963401,"lng":73.672049},"kw":"basketball tennis volleyball"},
   {"id":"foundation-parking","cat":"parking","name":["Foundation Gate Parking","फाउंडेशन गेट पार्किंग","ಫೌಂಡೇಶನ್ ಗೇಟ್ ಪಾರ್ಕಿಂಗ್"],"lat":19.967042,"lng":73.666458,"h":1,"pr":6},

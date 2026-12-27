@@ -102,10 +102,15 @@ To move or resize the board itself, change `billboard` in `scripts/scene/geometr
 
 ### Change the sponsor boards on the cricket ground
 
-1. Put the picture in `public/ads/`. Make it a straight 1080 x 480 picture that fills the whole board; the app slants it to suit the map's angle.
-2. Change the list in `src/data/sponsors.json`. Three boards fit side by side. No new map picture is needed.
+1. Put the pictures in `public/ads/`: 1080 x 480 for a board on the grass (the app slants it), 1280 x 320 for the upright boards along the boundary.
+2. Change the lists in `src/data/sponsors.json`: `boards` are the three on the grass (left, front, right), `ring` repeats along the boundary. No new map picture is needed.
 
 To move or resize them, change `sponsors` in `scripts/scene/geometry.js`.
+
+### Change the golf carts' tour
+
+Two carts drive round the campus and wait at each stop. Tap one to follow it. The road points (`VIA`), the stops (`STOPS`, ids from `places.json`) and the cart itself are in `scripts/render-cart.mjs`; speed and waiting time are in `src/ui/carts.ts`.
+Run `node scripts/render-cart.mjs` after a change there, and after every `npm run render`, so that trees and buildings still cover the carts correctly.
 
 ### Hidden addresses
 

@@ -14,7 +14,7 @@ function campusApp(): Plugin {
     configureServer(s) { s.middlewares.use((q, r, n) => { if (q.url?.startsWith('/manifest.webmanifest')) { r.setHeader('Content-Type', 'application/manifest+json'); r.end(manifest()) } else n() }) },
     generateBundle(_, bundle) {
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest() })
-      const files = Object.keys(bundle).filter(f => !f.endsWith('.map') && f !== 'index.html'), map = readdirSync('public/map').map(f => 'map/' + f), sky = readdirSync('public/sky').map(f => 'sky/' + f), pics = [...readdirSync('public/plane').map(f => 'plane/' + f), ...readdirSync('public/places').map(f => 'places/' + f)], ads = readdirSync('public/ads').map(f => 'ads/' + f)
+      const cart = readdirSync('public/cart').map(f => 'cart/' + f), files = Object.keys(bundle).filter(f => !f.endsWith('.map') && f !== 'index.html'), map = readdirSync('public/map').map(f => 'map/' + f), sky = readdirSync('public/sky').map(f => 'sky/' + f), pics = [...cart, ...readdirSync('public/plane').map(f => 'plane/' + f), ...readdirSync('public/places').map(f => 'places/' + f)], ads = readdirSync('public/ads').map(f => 'ads/' + f)
       const h = createHash('sha1'); files.forEach(f => h.update(f)); map.forEach(f => h.update(f).update(readFileSync('public/' + f))); for (const f of ['simba.gif', 'icon.svg', ...sky, ...pics, ...ads]) h.update(readFileSync('public/' + f)); h.update(readFileSync('index.html')).update(readFileSync('src/sw.js')).update(manifest())
       const fonts = files.filter(f => f.endsWith('.woff2'))
       const first = ['./', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'map/base.webp', 'simba.gif', ...sky, ...files.filter(f => /\.(js|css)$/.test(f))]

@@ -121,7 +121,7 @@ export default function App() {
 
   return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} nav-${nav}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
     <div className="ui" inert={intro}>
-    <MapView ref={map} onAd={setAd} onEnd={wide ? setEnd : undefined} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
+    <MapView ref={map} onAd={setAd} cartText={(id, wait) => [t(wait ? 'cart_at' : 'cart_next'), n(byId(id)!)]} onEnd={wide ? setEnd : undefined} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
       onPoint={tool ? ll => { const s = `"lat":${ll.lat.toFixed(6)},"lng":${ll.lng.toFixed(6)}`; navigator.clipboard?.writeText(s); setToast(s) } : undefined}
       pad={welcome ? wide ? { top: 0, bottom: 0, left: Math.max(400, panel) + 32 } : { top: 10, bottom: side ? 230 : Math.min(innerHeight * .64, 560), left: 0 } : side ? { top: 16, bottom: 16, left: card ? 400 : 420 } : { top: wide ? 60 : card ? 70 : 190, bottom: wide ? 60 : card ? over : 100, left: wide ? panel + 32 : 0 }}
       hide={{ left: intro ? 0 : wide ? panel : side && card ? 376 : 0, bottom: wide || side ? 0 : welcome ? innerHeight * .5 : card ? Math.max(0, over - 40) : 0 }} />
