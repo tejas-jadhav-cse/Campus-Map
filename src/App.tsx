@@ -18,10 +18,12 @@ import Sheet from './ui/Sheet'
 import { useBack } from './lib/back'
 import Credit from './ui/Credit'
 import Ad from './ui/Ad'
+import Thumb from './ui/Thumb'
 
 type Ev = { id: string; art: string; day: number; time: string | null; venue: string; note?: string; name: string[] }
 const events = eventsRaw as Ev[]
 type Tab = 'map' | 'events' | 'reach' | 'help'
+const TABS: Tab[] = ['map', 'events', 'reach', 'help']
 type Mode = 'event' | 'campus'
 type Me = LL & { acc: number }
 const CATS: Cat[] = ['building', 'venue', 'hostel', 'food', 'gate', 'landmark', 'sports', 'parking', 'shop', 'service', 'closed']
@@ -117,7 +119,7 @@ export default function App() {
   const stop = () => { setMe(null); if (watch.current != null) { navigator.geolocation.clearWatch(watch.current); watch.current = null } }
   const tool = query.has('pick') // helper for finding coordinates: open /?pick and tap the map
 
-  return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} tab-${tab}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
+  return <div style={{ '--panel': panel + 'px' } as CSSProperties} className={`app ${form} nav-${nav}${card ? ' has-card' : ''}${intro || welcome ? ' arriving' : ''}`}>
     <div className="ui" inert={intro}>
     <MapView ref={map} onAd={setAd} onEnd={wide ? setEnd : undefined} pins={pins} selected={dest ?? sel} route={way} me={me} onPick={id => { if (id) { setDest(null); setPicking(false); setSel(id); const p = byId(id)!; if (!wide) setTimeout(() => map.current?.flyTo(p, { h: p.h, zoom: 0 }), 40) } else if (!dest) { setSel(null); setRet(null) } }}
       onPoint={tool ? ll => { const s = `"lat":${ll.lat.toFixed(6)},"lng":${ll.lng.toFixed(6)}`; navigator.clipboard?.writeText(s); setToast(s) } : undefined}
@@ -154,12 +156,13 @@ export default function App() {
         {near.length > 0 && <><h3>{t('nearby')}</h3><div className="row">{near.map(({ p, w }) => <button key={p.id} className="pc" onClick={() => { setSel(p.id); map.current?.flyTo(p, { h: p.h }) }}><img src={pic(p)} alt="" loading="lazy" />{w && <em>{t('min_walk', w.min)}</em>}<b>{n(p)}</b></button>)}</div></>}
       </>}</Panel>
 
-    {(ready || tab === 'events') && <Page on={tab === 'events'}><EventsPage lang={lang} show={showP} /></Page>}
-    {(ready || tab === 'reach') && <Page on={tab === 'reach'}><ReachPage lang={lang} show={showP} /></Page>}
-    {(ready || tab === 'help') && <Page on={tab === 'help'}><HelpPage lang={lang} setLang={setL} /></Page>}
+    {(ready || tab === 'events') && <Page k="events" nav={nav}><EventsPage lang={lang} show={showP} /></Page>}
+    {(ready || tab === 'reach') && <Page k="reach" nav={nav}><ReachPage lang={lang} show={showP} /></Page>}
+    {(ready || tab === 'help') && <Page k="help" nav={nav}><HelpPage lang={lang} setLang={setL} /></Page>}
 
-    <nav className="tabs" style={{ '--i': ['map', 'events', 'reach', 'help'].indexOf(nav) } as CSSProperties}>{([['map', MapIcon], ['events', CalendarDays], ['reach', Bus], ['help', LifeBuoy]] as const).map(([k, I]) => <button key={k} aria-current={nav === k ? 'page' : undefined} onClick={() => { if (k === tab) document.querySelector('.page:not(.off)')?.scrollTo({ top: 0, behavior: 'smooth' }); setNav(k); after(() => { setTab(k); setRet(null); setSel(null); setDest(null); setPicking(false) }) }}><I size={21} /><span>{t(`tab_${k}`)}</span></button>)}</nav>
+    <nav className="tabs" style={{ '--i': TABS.indexOf(nav) } as CSSProperties}>{([['map', MapIcon], ['events', CalendarDays], ['reach', Bus], ['help', LifeBuoy]] as const).map(([k, I]) => <button key={k} aria-current={nav === k ? 'page' : undefined} onClick={() => { if (k === tab) document.querySelector('.page:not(.off)')?.scrollTo({ top: 0, behavior: 'smooth' }); setNav(k); after(() => { setTab(k); setRet(null); setSel(null); setDest(null); setPicking(false) }) }}><I size={21} /><span>{t(`tab_${k}`)}</span></button>)}</nav>
 
+    <Thumb key={nav + sel + searching} />
     {wide && <div className="corner"><Credit /></div>}
     {ad !== null && <Ad i={ad} open={t('ad_open')} close={t('close')} onClose={() => setAd(null)} />}
     {searching && <SearchSheet lang={lang} onClose={() => setSearching(false)} show={show} />}
@@ -184,10 +187,12 @@ function Panel({ wide, id, keep, p, back, onClose, onHeight, children }: { wide:
 const PlaceRow = ({ p, lang, onClick }: { p: Place; lang: Lang; onClick: () => void }) => <li><button onClick={onClick}><img src={pic(p)} alt="" loading="lazy" /><span><b>{nm(lang, p.name)}</b><small>{tr(lang)(`cat_${p.cat}` as Key)}</small></span>{p.confirmed === false ? <em>{tr(lang)('soon_tag')}</em> : <ChevronRight size={18} />}</button></li>
 /** Clouds that keep drifting over the campus behind the welcome card */
 const Clouds = () => <div className="clouds" aria-hidden="true">{['b', 'a', 'c', 'b', 'a'].map((k, i) => <img key={i} src={`${import.meta.env.BASE_URL}sky/${k}.webp`} alt="" />)}</div>
-const Page = ({ children, on, kind = '' }: { children: ReactNode; on: boolean; kind?: string }) => {
+/** The pages lie side by side in the order of the menu, the map underneath. Changing tab slides the old one out and the new one in, together with the menu's marker. */
+const Page = ({ children, k, nav }: { children: ReactNode; k: Tab; nav: Tab }) => {
+  const on = k === nav, seen = useRef(false); if (on) seen.current = true
   const [warm, setWarm] = useState(!on) // drawn once, too faint to see, so the first real opening does not wait for the graphics chip
   useEffect(() => { if (warm) { const id = setTimeout(() => setWarm(false), 500); return () => clearTimeout(id) } }, [])
-  return <main className={`page ${kind}${on ? '' : warm ? ' off warm' : ' off'}`} inert={!on}><div className="in">{children}</div></main>
+  return <main className={`page${on ? '' : ` off${TABS.indexOf(k) < TABS.indexOf(nav) ? ' before' : ''}${warm ? ' warm' : seen.current ? '' : ' idle'}`}`} inert={!on}><div className="in">{children}</div></main>
 }
 
 function EventRow({ e, lang, day, onClick }: { e: Ev; lang: Lang; day?: boolean; onClick?: () => void }) {
